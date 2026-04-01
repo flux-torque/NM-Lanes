@@ -1,34 +1,63 @@
-import { Calendar, CheckCircle2, XCircle } from "lucide-react";
-import { Trip } from "@/types/trip";
+import { CheckCircle2, XCircle, CalendarDays } from "lucide-react";
+import { Trip, TripDateSlot } from "@/types/trip";
 
 interface TripOverviewProps {
   trip: Trip;
+  selectedDateSlot: TripDateSlot;
+  onDateChange: (slot: TripDateSlot) => void;
 }
 
-function formatDateRange(departure: string, returnDate: string): string {
-  const start = new Date(departure).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  const end = new Date(returnDate).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  return `${start} — ${end}`;
+function slotsLeftLabel(left: number, total: number): { text: string; color: string } {
+  const pct = left / total;
+  if (left === 0) return { text: "Sold Out", color: "text-red-500" };
+  if (pct <= 0.25) return { text: `Only ${left} left!`, color: "text-red-500" };
+  if (pct <= 0.5) return { text: `${left} slots left`, color: "text-amber-500" };
+  return { text: `${left} slots available`, color: "text-emerald-600" };
 }
 
-export function TripOverview({ trip }: TripOverviewProps) {
+export function TripOverview({ trip, selectedDateSlot, onDateChange }: TripOverviewProps) {
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
-      {/* Date row */}
-      <div className="flex items-center gap-3 text-gray-500 text-sm">
-        <Calendar className="w-4 h-4 text-[#0d7377] flex-shrink-0" />
-        <span>{formatDateRange(trip.departureDate, trip.returnDate)}</span>
+      {/* Date slot selector */}
+      <div className="mb-6">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          Choose Your Slots
+        </p>
+        {/* Horizontally scrollable row — accommodates any number of slots */}
+        <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
+          {trip.availableDates.map((slot) => {
+            const { text: slotsText, color: slotsColor } = slotsLeftLabel(slot.slotsLeft, slot.slotsTotal);
+            const isSelected = slot.id === selectedDateSlot.id;
+            const isSoldOut = slot.slotsLeft === 0;
+            return (
+              <button
+                key={slot.id}
+                type="button"
+                disabled={isSoldOut}
+                onClick={() => onDateChange(slot)}
+                className={[
+                  "relative flex flex-col items-start gap-1.5 rounded-xl border px-4 py-3 text-left transition-all duration-150 flex-shrink-0 w-52",
+                  isSelected
+                    ? "border-[#0d7377] bg-[#0d7377]/5 ring-1 ring-[#0d7377]"
+                    : "border-gray-200 hover:border-[#0d7377]/50 bg-white",
+                  isSoldOut ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+                ].join(" ")}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-medium text-[#1a1a2e]">
+                  <CalendarDays className="w-3.5 h-3.5 text-[#0d7377] flex-shrink-0" />
+                  {slot.label}
+                </span>
+                <span className={`text-xs font-medium ${slotsColor}`}>{slotsText}</span>
+                {isSelected && (
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#0d7377]" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <hr className="my-5 border-gray-100" />
+      <hr className="border-gray-100 mb-6" />
 
       {/* Included / Excluded grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

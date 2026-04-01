@@ -5,10 +5,28 @@ import { Trip } from "@/types/trip";
 
 interface StickyBookingBarProps {
   trip: Trip;
+  priceINR?: number;
+  roomMultiplier?: number;
 }
 
-export function StickyBookingBar({ trip }: StickyBookingBarProps) {
+function formatINR(amount: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export function StickyBookingBar({
+  trip,
+  priceINR,
+  roomMultiplier = 1,
+}: StickyBookingBarProps) {
   const [visible, setVisible] = useState(false);
+
+  const displayPrice = priceINR
+    ? Math.round(priceINR * roomMultiplier)
+    : trip.priceINR;
 
   useEffect(() => {
     function handleScroll() {
@@ -34,10 +52,7 @@ export function StickyBookingBar({ trip }: StickyBookingBarProps) {
         {/* Price */}
         <div>
           <p className="text-xs text-gray-400 leading-none mb-0.5">per person</p>
-          <p className="text-xl font-bold text-[#1a1a2e]">
-            ${trip.price.toLocaleString()}{" "}
-            <span className="text-sm font-normal text-gray-400">USD</span>
-          </p>
+          <p className="text-xl font-bold text-[#1a1a2e]">{formatINR(displayPrice)}</p>
         </div>
 
         {/* Book Now */}

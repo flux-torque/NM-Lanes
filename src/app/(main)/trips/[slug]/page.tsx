@@ -2,9 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getTripBySlug, getAllTrips } from "@/lib/data/trips";
 import { TripHero } from "@/components/sections/TripHero";
-import { TripOverview } from "@/components/sections/TripOverview";
-import { TripItinerary } from "@/components/sections/TripItinerary";
-import { TripSidebar } from "@/components/sections/TripSidebar";
+import { TripDetailClient } from "@/components/sections/TripDetailClient";
 import { RelatedTrips } from "@/components/sections/RelatedTrips";
 import { StickyBookingBar } from "@/components/common/StickyBookingBar";
 
@@ -48,24 +46,13 @@ export default async function TripDetailPage({ params }: PageProps) {
     <main className="bg-white">
       <TripHero trip={trip} />
 
-      <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
-        {/* Main content */}
-        <div className="min-w-0">
-          <TripOverview trip={trip} />
-          <div className="mt-10">
-            <TripItinerary trip={trip} />
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <aside>
-          <TripSidebar trip={trip} />
-        </aside>
+      <div className="w-full px-[6%] py-10">
+        <TripDetailClient trip={trip} />
       </div>
 
       {/* Related trips — full width sand background */}
       <section className="bg-[#f9f5f0] py-14">
-        <div className="max-w-6xl mx-auto px-4">
+        <div className="w-full px-[6%]">
           <RelatedTrips trip={trip} />
         </div>
       </section>

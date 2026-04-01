@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, Compass } from "lucide-react";
 import { useScrollPosition } from "@/hooks/useScrollPosition";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { navItems } from "@/lib/data/navigation";
 
+// Pages that start with a light/white background — navbar must always be solid
+const LIGHT_BG_PAGES = ["/trips", "/treks"];
+
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
   const scrollY = useScrollPosition();
-  const isScrolled = scrollY > 48;
+
+  const isLightPage = LIGHT_BG_PAGES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isScrolled = isLightPage || scrollY > 48;
 
   return (
     <>

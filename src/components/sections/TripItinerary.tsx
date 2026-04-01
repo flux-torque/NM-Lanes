@@ -47,18 +47,18 @@ function DayCard({ day, index, image }: DayCardProps) {
 
       {/* Body */}
       <div className="p-5">
-        <h3 className="text-[#1a1a2e] font-semibold text-base leading-snug mb-2">
+        <h3 className="text-[#1a1a2e] font-semibold text-lg leading-snug mb-2">
           {day.title}
         </h3>
-        <p className="text-gray-500 text-sm leading-relaxed">{day.description}</p>
+        <p className="text-gray-500 text-base leading-relaxed">{day.description}</p>
 
         {day.highlights && day.highlights.length > 0 && (
           <div className="mt-3">
-            <p className="text-sm font-medium text-[#1a1a2e] mb-2">Activities:</p>
+            <p className="text-base font-medium text-[#1a1a2e] mb-2">Activities:</p>
             <ul className="space-y-1.5">
               {day.highlights.map((highlight) => (
                 <li key={highlight} className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-[#0d7377] flex-shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#0d7377] flex-shrink-0 mt-0.5" />
                   <span className="text-sm text-gray-600">{highlight}</span>
                 </li>
               ))}

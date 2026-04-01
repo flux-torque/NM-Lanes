@@ -96,6 +96,30 @@ For any component build, agents activate in this order:
 
 ---
 
+## Screenshot-Based Design Workflow
+
+The user drives design changes by dropping screenshots into specific folders and describing what to improve in the prompt.
+
+### Folder Roles
+
+| Folder | Path | Purpose |
+|--------|------|---------|
+| **Design Improvements** | `.claude/screenshots/Design Improvements/` | Screenshots of specific UI areas the user wants improved. Each file is named with a date+index (e.g. `design_imp_01042026_001.png`). Always read the referenced screenshot before touching code. |
+| **Inspiration UI** | `.claude/screenshots/Inspiration UI/` | Reference screenshots and design inspirations. Read these when the user says "inspired by X" or wants a new direction for a component or section. |
+
+### How to handle a design improvement prompt
+
+When the user says _"improve X, refer to `design_imp_DDMMYYYY_NNN.png`"_ or similar:
+
+1. **Read the named screenshot** from `.claude/screenshots/Design Improvements/`
+2. **Also read current Inspiration UI** screenshots if the task involves a new visual direction
+3. Identify exactly what the user wants changed — do not assume beyond what is described
+4. Apply the **Design Feedback Protocol** below before touching code
+5. Make the change — Design Specialist leads, Animation Specialist joins if motion is involved
+6. Run responsiveness check after every visual change
+
+---
+
 ## Design Feedback Protocol
 
 When the user reports a visual issue (shadow not visible, wrong size, wrong spacing, etc.):
@@ -103,7 +127,10 @@ When the user reports a visual issue (shadow not visible, wrong size, wrong spac
 **STOP. Do not adjust the value. Diagnose first.**
 
 ### Step 1 — Read the screenshot
-Before touching any code, re-read the reference screenshot in `.claude/screenshots/`. Confirm exactly what the target looks like — dimensions, shadow, spacing, proportions.
+Before touching any code, read the relevant screenshot:
+- For improvements: `.claude/screenshots/Design Improvements/` (user-named file)
+- For original design targets: `.claude/screenshots/Inspiration UI/`
+Confirm exactly what the target looks like — dimensions, shadow, spacing, proportions.
 
 ### Step 2 — Diagnose CSS context
 Visual symptoms almost always have a CSS context root cause. Check these in order:
@@ -224,9 +251,8 @@ Full brand guide: `.claude/context/brand.md`
 │   ├── architecture.md              # Tech decisions & integrations
 │   └── design-instructions.md       # User's specific design overrides
 ├── screenshots/                     # Visual design targets
-│   ├── NL-LandingPage.jpg
-│   ├── NL-UpcomingTrips.jpg
-│   └── NL-TripIternaryPage.jpg
+│   ├── Design Improvements/         # User-dropped improvement screenshots (date-indexed)
+│   └── Inspiration UI/              # Reference designs: NL-LandingPage, NL-UpcomingTrips, etc.
 ├── tracking/
 │   ├── mistakes.md                  # Bugs, wrong approaches, things to avoid
 │   └── feedback.md                  # User corrections and preferences
@@ -237,9 +263,11 @@ Full brand guide: `.claude/context/brand.md`
 
 | File | Purpose |
 |------|---------|
-| `.claude/screenshots/NL-LandingPage.jpg` | Landing page design reference |
-| `.claude/screenshots/NL-UpcomingTrips.jpg` | Trips listing page reference |
-| `.claude/screenshots/NL-TripIternaryPage.jpg` | Trip detail page reference |
+| `.claude/screenshots/Inspiration UI/NL-LandingPage.jpg` | Landing page design reference |
+| `.claude/screenshots/Inspiration UI/NL-UpcomingTrips.jpg` | Trips listing page reference |
+| `.claude/screenshots/Inspiration UI/NL-TripIternaryPage.jpg` | Trip detail page reference |
+| `.claude/screenshots/Inspiration UI/NL-LandingPageBackgroundImage.jpg` | Hero bg inspiration |
+| `.claude/screenshots/Design Improvements/` | User-submitted improvement screenshots (date-indexed) |
 | `.claude/context/design-instructions.md` | User's specific design notes and overrides |
 | `.claude/context/brand.md` | Brand colors, fonts, personality |
 | `.claude/context/architecture.md` | Tech decisions and future integrations |

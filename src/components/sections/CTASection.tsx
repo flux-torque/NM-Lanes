@@ -18,7 +18,7 @@ export function CTASection() {
   }
 
   return (
-    <section className="relative py-20 lg:py-28 overflow-hidden bg-[#0d7377]" ref={ref}>
+    <section id="contact" className="relative py-20 lg:py-28 overflow-hidden bg-[#0d7377]" ref={ref}>
       {/* Background image with overlay */}
       <div className="absolute inset-0">
         <Image

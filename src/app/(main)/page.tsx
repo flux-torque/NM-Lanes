@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { FeaturedTripsSection } from "@/components/sections/FeaturedTripsSection";
 import { WhyUsSection } from "@/components/sections/WhyUsSection";
+import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
 import { CTASection } from "@/components/sections/CTASection";
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function LandingPage() {
       <HeroSection />
       <FeaturedTripsSection />
       <WhyUsSection />
+      <TestimonialsSection />
       <CTASection />
     </>
   );

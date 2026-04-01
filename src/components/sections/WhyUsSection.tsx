@@ -37,7 +37,7 @@ export function WhyUsSection() {
   const isInView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
-    <section className="bg-[#f9f5f0] py-20 lg:py-28" ref={ref}>
+    <section id="about" className="bg-[#f9f5f0] py-20 lg:py-28" ref={ref}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <motion.div
