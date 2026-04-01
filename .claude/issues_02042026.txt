@@ -1,0 +1,37 @@
+1- whenever I go scroll down the landing page the nav bar color changes which is good but when I scroll back to up most there is a light 
+white line that shows and then the background of navbar blends fix this thing
+
+2- navbar menu items are very small to be visible fix that part make them a bit larger space them in a nice way
+
+3- check screenshot design_imp_02042026_001 in screenshots/design improvements the cards 10M + customerds +( years of experience are weirdly 
+placed below landing page this is not looking good mor elike a responsiveness issue fix this part
+
+4: in the main explore screen in when open a calender where use car select start and end date and budget is okay who's coming is okay add 
+dropdown for trips/treks and use will be redirected to respective page 
+
+5. testimonial section is loking a little large please make that a bit small and also in phone when I scroll the second review card 
+sticks to the left border so even in phone manage to keep some space from the borders make these changes responsiveness is very important
+
+6. while using it on my phone there is a bar sticked which shows base price and book now button remove that keep a single button 
+view price and it will directly take you down to the booking part and when it goes to the booking part this bottom bar should disappear 
+it is meant only when suer is going through the iternery and quickly wants to go to the booking part and this is only for those
+devices where due to responsiveness booking part is kept below so this we are only ding for responsiveness since on desktop it is
+already there on the right so not required
+
+7. in my phone while applying coupon when price gets striked and new price comes and next 20% off comes then there is grey box which has 
+all of them so 20%off is going out of that grey box fix that small issue
+
+8. responsiveness of website is very important make changes ot deising layout design so it compresses expands based on the screen size 
+in a very nice cleaner way that it dosent look different in all 4 devices.
+
+9. in the iternery page I want two more options 1 is above the available slots give a calender picker where user can select it's available dates and based on dates slots will be filtered. if user tries to fill less dates
+than total iternery lets say 7 days and user picks range of 5 it should show immediately this is not possible min is of this many days then below slots there are 2 dropdowns for pickup and drop default location based on the base
+price should be set for this example keep base pickup and drop as Delhi-Kashmere Gate to Delhi-Kashmere gate give other options like Jaipur Noida etc and based on pickup and drop price base increases somewhat akeep it hardcode
+as of now we can work on calculation later so yes make this change and add these in what we offer. coming from a different city airport/train + cab to pickup location is on us etc etc
+
+10. in the review part keep just 2 icons male and female male reviews will have male icon female as female one 
+
+11 make design layout improvements wherever you feel like I want this websiteto be amazing take a whole review and improve whatever you feel on your end
+
+12 in iternery page add a download button somewhere to download the iternery as pdf which will be configured later as of now just keep hardcoded pdf in asstes/documents so every iternery downloads this pdf but yes implement
+this functionality too
