@@ -8,8 +8,18 @@ This project uses a **phase-based, agent-driven workflow**. Before starting any 
 2. Identify the appropriate agent(s) for the task type
 3. Execute at production quality — no shortcuts, no placeholders
 4. Run all checks (type-check, lint, build) at phase completion
-5. Mark subphase complete in `plan.md`
+5. **Mark subphase complete in `plan.md` immediately after finishing it** — do not batch
 6. Log any mistakes or learnings in `.claude/tracking/mistakes.md`
+
+### Marking Tasks Complete (MANDATORY after every subphase)
+
+After completing each subphase, immediately update `.claude/plan.md`:
+
+1. Change all `- [ ]` task checkboxes to `- [x]`
+2. Change `**Status:** pending` → `**Status:** completed ✅`
+3. Write the update **before** moving to the next subphase
+
+This ensures that if a session hits a context limit mid-run, the log shows exactly which subphases were finished and which were not yet started.
 
 ---
 
@@ -22,7 +32,8 @@ When the user says **"start"**, **"continue"**, **"next"**, **"proceed"**, **"le
 3. Assess complexity → assign agent(s) using the Complexity Routing table above
 4. Read the relevant agent file from `.claude/agents/`
 5. Begin building — no asking for unnecessary clarification
-6. After completing, run responsiveness check, update plan.md, report what was done + what's next
+6. **Immediately after completing each subphase:** mark it `completed ✅` in `plan.md` + check all `- [x]` boxes
+7. Move to the next `status: pending` subphase and repeat
 
 When the user says **"configure"**, **"plan"**, **"organize"**
 

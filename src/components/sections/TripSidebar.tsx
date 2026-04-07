@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Clock, Calendar, Users, Phone, ChevronDown, Minus, Plus, Tag } from "lucide-react";
+import { Clock, Calendar, Users, Phone, ChevronDown, Minus, Plus, Tag, Heart, CheckCircle } from "lucide-react";
 import { Trip, TripDateSlot, RoomType, ROOM_OPTIONS } from "@/types/trip";
+import { useWishlist } from "@/hooks/useWishlist";
+import { useBookings } from "@/hooks/useBookings";
 
 interface TripSidebarProps {
   trip: Trip;
@@ -13,6 +15,11 @@ interface TripSidebarProps {
   roomType: RoomType;
   onRoomTypeChange: (type: RoomType) => void;
   roomMultiplier: number;
+  locationSurcharge: number;
+  pickupLabel: string;
+  dropLabel: string;
+  pickupSurcharge: number;
+  dropSurcharge: number;
 }
 
 function formatINR(amount: number): string {
@@ -41,8 +48,17 @@ export function TripSidebar({
   roomType,
   onRoomTypeChange,
   roomMultiplier,
+  locationSurcharge,
+  pickupLabel,
+  dropLabel,
+  pickupSurcharge,
+  dropSurcharge,
 }: TripSidebarProps) {
   const shouldReduceMotion = useReducedMotion();
+  const { isSaved, toggle } = useWishlist();
+  const saved = isSaved(trip.slug);
+  const { addBooking } = useBookings();
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [roomOpen, setRoomOpen] = useState(false);
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState("");
@@ -50,7 +66,7 @@ export function TripSidebar({
   const [couponError, setCouponError] = useState(false);
 
   const pricePerPax = Math.round(trip.priceINR * roomMultiplier);
-  const totalPrice = pricePerPax * memberCount;
+  const totalPrice = pricePerPax * memberCount + locationSurcharge;
   const discountedTotal = Math.round(totalPrice * (1 - DISCOUNT_PCT / 100));
 
   const selectedRoom = ROOM_OPTIONS.find((r) => r.type === roomType)!;
@@ -62,6 +78,25 @@ export function TripSidebar({
   function handleIncrement() {
     const max = Math.min(trip.groupSize.max, selectedDateSlot.slotsLeft);
     onMemberCountChange(Math.min(max, memberCount + 1));
+  }
+
+  function handleBookNow() {
+    addBooking({
+      tripSlug: trip.slug,
+      memberCount,
+      pricePerPerson: pricePerPax,
+      totalPrice: couponApplied ? discountedTotal : totalPrice,
+      roomType,
+      roomLabel: selectedRoom.label,
+      pickupLabel,
+      dropLabel,
+      locationSurcharge,
+      departureDate: selectedDateSlot.departureDate,
+      returnDate: selectedDateSlot.returnDate,
+      departureDateLabel: selectedDateSlot.label,
+    });
+    setBookingConfirmed(true);
+    setTimeout(() => setBookingConfirmed(false), 2500);
   }
 
   function handleApplyCoupon() {
@@ -87,12 +122,26 @@ export function TripSidebar({
       <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 space-y-5">
 
         {/* ── Price per person ── */}
-        <div>
-          <p className="text-sm text-gray-500 mb-1">Price per person</p>
-          <p className="text-5xl font-bold text-[#1a1a2e] leading-none">
-            {formatINR(pricePerPax)}
-          </p>
-          <p className="text-sm text-gray-400 mt-1">per person</p>
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm text-gray-500 mb-1">Price per person</p>
+            <p className="text-5xl font-bold text-[#1a1a2e] leading-none">
+              {formatINR(pricePerPax)}
+            </p>
+            <p className="text-sm text-gray-400 mt-1">per person</p>
+          </div>
+          <button
+            type="button"
+            aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+            onClick={() => toggle(trip.slug)}
+            className={`mt-1 w-10 h-10 flex items-center justify-center rounded-full transition-colors duration-200 ${
+              saved
+                ? "bg-[#0d7377] text-white"
+                : "bg-gray-100 text-gray-400 hover:bg-[#0d7377]/10 hover:text-[#0d7377]"
+            }`}
+          >
+            <Heart className={`w-5 h-5 ${saved ? "fill-white" : ""}`} />
+          </button>
         </div>
 
         <hr className="border-gray-100" />
@@ -262,63 +311,100 @@ export function TripSidebar({
 
         {/* ── Total price ── */}
         <div className="bg-gray-50 rounded-xl px-4 py-3">
-          <p className="text-sm text-gray-500 mb-1">
+          <p className="text-sm text-gray-500 mb-1.5">
             Total for {memberCount} {memberCount === 1 ? "person" : "people"}
           </p>
 
-          {/* Price row — original left, discounted right */}
-          <div className="flex items-center justify-between gap-4">
-            {/* Original total — strikes through when coupon applied */}
-            <div className="relative inline-block">
-              <span
-                className={`text-2xl font-bold transition-colors duration-300 ${
-                  couponApplied ? "text-gray-400" : "text-[#1a1a2e]"
-                }`}
-              >
-                {formatINR(totalPrice)}
-              </span>
-              {couponApplied && (
-                <motion.div
-                  className="absolute top-1/2 left-0 h-[2.5px] bg-red-400 rounded-full"
-                  initial={{ width: "0%" }}
-                  animate={{ width: "100%" }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: "easeOut" }}
-                />
+          {/* Location surcharges breakdown */}
+          {locationSurcharge > 0 && (
+            <div className="space-y-0.5 mb-2">
+              {pickupSurcharge > 0 && (
+                <p className="text-xs text-gray-400">
+                  + {formatINR(pickupSurcharge * memberCount)} pickup from {pickupLabel}
+                </p>
+              )}
+              {dropSurcharge > 0 && (
+                <p className="text-xs text-gray-400">
+                  + {formatINR(dropSurcharge * memberCount)} drop to {dropLabel}
+                </p>
               )}
             </div>
+          )}
 
-            {/* New discounted price — slides in on the right */}
-            <AnimatePresence>
-              {couponApplied && (
-                <motion.div
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
-                  transition={{ delay: shouldReduceMotion ? 0 : 0.35, duration: shouldReduceMotion ? 0 : 0.3 }}
-                  className="flex items-baseline gap-1.5"
-                >
+          {/* Without coupon: single price line */}
+          {!couponApplied && (
+            <span className="text-2xl font-bold text-[#1a1a2e]">
+              {formatINR(totalPrice)}
+            </span>
+          )}
+
+          {/* With coupon: stacked layout — strikethrough above, new price + badge below */}
+          <AnimatePresence>
+            {couponApplied && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.25 }}
+                className="flex flex-col gap-1"
+              >
+                {/* Strikethrough original */}
+                <div className="relative inline-block self-start">
+                  <span className="text-base font-medium text-gray-400">
+                    {formatINR(totalPrice)}
+                  </span>
+                  <motion.div
+                    className="absolute top-1/2 left-0 h-[2px] bg-red-400 rounded-full"
+                    initial={{ width: "0%" }}
+                    animate={{ width: "100%" }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.4, ease: "easeOut" }}
+                  />
+                </div>
+                {/* New price + badge on same row */}
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-2xl font-bold text-[#0d7377]">
                     {formatINR(discountedTotal)}
                   </span>
-                  <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">
+                  <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
                     {DISCOUNT_PCT}% OFF
                   </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* ── Book Now ── */}
-        <button
-          type="button"
-          className="w-full bg-[#0d7377] hover:bg-[#0b6165] active:bg-[#095356] text-white font-bold py-4 rounded-xl transition-colors duration-200 text-lg tracking-wide"
-        >
-          Book Now
-        </button>
-
+        <AnimatePresence mode="wait">
+          {bookingConfirmed ? (
+            <motion.div
+              key="confirmed"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+              className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white font-bold py-4 rounded-xl text-lg tracking-wide"
+            >
+              <CheckCircle className="w-5 h-5" />
+              Booking Confirmed!
+            </motion.div>
+          ) : (
+            <motion.button
+              key="book"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
+              type="button"
+              onClick={handleBookNow}
+              className="w-full bg-[#0d7377] hover:bg-[#0b6165] active:bg-[#095356] text-white font-bold py-4 rounded-xl transition-colors duration-200 text-lg tracking-wide"
+            >
+              Book Now
+            </motion.button>
+          )}
+        </AnimatePresence>
         <p className="text-xs text-gray-400 text-center -mt-2 leading-relaxed">
-          Free cancellation up to 30 days before departure
+          You can book multiple configurations — couple room, quad, etc.
         </p>
 
         <hr className="border-gray-100" />

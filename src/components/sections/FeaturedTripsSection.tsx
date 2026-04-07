@@ -21,7 +21,7 @@ export function FeaturedTripsSection() {
   const displayed = activeTab === "trips" ? nonTrekTrips : trekTrips;
 
   return (
-    <section className="relative z-0 bg-white pt-28 pb-20 lg:pt-36 lg:pb-28" ref={ref}>
+    <section className="relative z-0 bg-white pt-10 pb-20 sm:pt-28 lg:pt-36 lg:pb-28" ref={ref}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Tagline */}

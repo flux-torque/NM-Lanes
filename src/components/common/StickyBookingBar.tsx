@@ -1,45 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { ChevronDown } from "lucide-react";
 import { Trip } from "@/types/trip";
 
 interface StickyBookingBarProps {
   trip: Trip;
-  priceINR?: number;
-  roomMultiplier?: number;
 }
 
-function formatINR(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-export function StickyBookingBar({
-  trip,
-  priceINR,
-  roomMultiplier = 1,
-}: StickyBookingBarProps) {
+export function StickyBookingBar({ trip }: StickyBookingBarProps) {
   const [visible, setVisible] = useState(false);
-
-  const displayPrice = priceINR
-    ? Math.round(priceINR * roomMultiplier)
-    : trip.priceINR;
+  const observerRef = useRef<IntersectionObserver | null>(null);
 
   useEffect(() => {
+    // Show bar once user scrolls past the hero area
     function handleScroll() {
       setVisible(window.scrollY > 300);
     }
-
     window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
 
+    // Hide bar when sidebar is visible OR when user has scrolled past it (toward related trips)
+    const target = document.getElementById("booking-sidebar");
+    if (target) {
+      observerRef.current = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            // Sidebar is on screen — no need for the bar
+            setVisible(false);
+          } else if (entry.boundingClientRect.top < 0) {
+            // Sidebar is above viewport — user scrolled past it
+            setVisible(false);
+          } else {
+            // Sidebar is below viewport — show bar if past hero
+            setVisible(window.scrollY > 300);
+          }
+        },
+        { threshold: 0 }
+      );
+      observerRef.current.observe(target);
+    }
+
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      observerRef.current?.disconnect();
     };
   }, []);
+
+  function handleClick() {
+    const target = document.getElementById("booking-sidebar");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Only shown when sidebar is off-screen (mobile/tablet — lg:hidden)
+  // Not needed on desktop since sidebar is always visible in the layout
+  if (!trip) return null;
 
   return (
     <div
@@ -48,21 +63,14 @@ export function StickyBookingBar({
       }`}
       aria-hidden={!visible}
     >
-      <div className="flex items-center justify-between gap-4 max-w-sm mx-auto">
-        {/* Price */}
-        <div>
-          <p className="text-xs text-gray-400 leading-none mb-0.5">per person</p>
-          <p className="text-xl font-bold text-[#1a1a2e]">{formatINR(displayPrice)}</p>
-        </div>
-
-        {/* Book Now */}
-        <button
-          type="button"
-          className="bg-[#0d7377] hover:bg-[#0b6165] active:bg-[#095356] text-white font-semibold px-6 py-3 rounded-xl text-sm transition-colors duration-200 whitespace-nowrap"
-        >
-          Book Now
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={handleClick}
+        className="w-full flex items-center justify-center gap-2 bg-[#0d7377] hover:bg-[#0b6165] active:bg-[#095356] text-white font-semibold px-6 py-3.5 rounded-xl text-sm transition-colors duration-200"
+      >
+        View Pricing
+        <ChevronDown className="w-4 h-4" />
+      </button>
     </div>
   );
 }

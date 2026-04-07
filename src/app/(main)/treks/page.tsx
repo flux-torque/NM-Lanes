@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { trips } from "@/lib/data/trips";
 import { TripsGrid } from "@/components/sections/TripsGrid";
 
@@ -14,6 +15,20 @@ function matchesDuration(days: number, filter: DurationFilter): boolean {
   if (filter === "short") return days <= 7;
   if (filter === "medium") return days > 7 && days <= 14;
   return days > 14;
+}
+
+function DateFilterBadge() {
+  const searchParams = useSearchParams();
+  const fromParam = searchParams.get("from") ?? "";
+  const toParam = searchParams.get("to") ?? "";
+  if (!fromParam || !toParam) return null;
+  return (
+    <span className="text-xs font-medium text-[#0d7377] bg-[#0d7377]/8 px-3 py-1 rounded-full">
+      {new Date(fromParam).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+      {" — "}
+      {new Date(toParam).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+    </span>
+  );
 }
 
 export default function TreksPage() {
@@ -100,13 +115,16 @@ export default function TreksPage() {
           </div>
         </div>
 
-        {/* Results count */}
-        <div className="mb-5">
+        {/* Results count + active date filter */}
+        <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
           <p className="text-sm text-gray-400">
             {filtered.length === trekTrips.length
               ? `All ${filtered.length} treks`
               : `${filtered.length} of ${trekTrips.length} treks`}
           </p>
+          <Suspense fallback={null}>
+            <DateFilterBadge />
+          </Suspense>
         </div>
 
         {/* Grid */}

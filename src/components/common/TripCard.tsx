@@ -1,7 +1,10 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Users, Star, ArrowRight, MapPin } from "lucide-react";
+import { Clock, Users, Star, ArrowRight, MapPin, Heart } from "lucide-react";
 import { Trip } from "@/types/trip";
+import { useWishlist } from "@/hooks/useWishlist";
 
 interface TripCardProps {
   trip: Trip;
@@ -14,6 +17,9 @@ const STATUS_STYLES: Record<Trip["status"], string> = {
 };
 
 export function TripCard({ trip }: TripCardProps) {
+  const { isSaved, toggle } = useWishlist();
+  const saved = isSaved(trip.slug);
+
   return (
     <Link
       href={`/trips/${trip.slug}`}
@@ -38,8 +44,20 @@ export function TripCard({ trip }: TripCardProps) {
           </span>
         </div>
 
-        {/* Status badge */}
-        <div className="absolute top-3 right-3">
+        {/* Wishlist + Status row */}
+        <div className="absolute top-3 right-3 flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+            onClick={(e) => { e.preventDefault(); toggle(trip.slug); }}
+            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors duration-200 ${
+              saved
+                ? "bg-[#0d7377] text-white"
+                : "bg-white/80 backdrop-blur-sm text-gray-500 hover:bg-white hover:text-[#0d7377]"
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${saved ? "fill-white" : ""}`} />
+          </button>
           <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLES[trip.status]}`}>
             {trip.status}
           </span>
@@ -48,7 +66,7 @@ export function TripCard({ trip }: TripCardProps) {
         {/* Price */}
         <div className="absolute bottom-3 right-3">
           <span className="bg-white/95 backdrop-blur-sm text-[#0d7377] text-sm font-bold px-3 py-1 rounded-full">
-            From ${trip.price.toLocaleString()}
+            From {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(trip.priceINR)}
           </span>
         </div>
       </div>
