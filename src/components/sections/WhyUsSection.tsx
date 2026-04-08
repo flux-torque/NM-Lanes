@@ -94,7 +94,7 @@ export function WhyUsSection() {
           initial={shouldReduceMotion ? {} : { opacity: 0, y: 24 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.6, delay: 0.55 }}
-          className="mt-16 bg-[#1a1a2e] rounded-3xl px-8 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-center"
+          className="mt-16 bg-[#1a1a2e] rounded-3xl px-4 sm:px-8 py-8 sm:py-10 grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center"
         >
           {[
             { value: "98%", label: "Would Book Again" },

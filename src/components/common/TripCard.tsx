@@ -2,121 +2,212 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Users, Star, ArrowRight, MapPin, Heart } from "lucide-react";
+import { useState } from "react";
+import { MapPin, Heart, ArrowRight, Calendar, Users, Clock } from "lucide-react";
 import { Trip } from "@/types/trip";
-import { useWishlist } from "@/hooks/useWishlist";
 
-interface TripCardProps {
-  trip: Trip;
+// ── Format next batch date ─────────────────────────────────────────────────
+function formatBatchDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
 }
 
-const STATUS_STYLES: Record<Trip["status"], string> = {
-  Available: "bg-emerald-100 text-emerald-700",
-  "Almost Full": "bg-[#f4a261]/15 text-[#e8883a]",
-  "Sold Out": "bg-gray-100 text-gray-400",
-};
+// Fixed departure hub for all directions links
+const ORIGIN = "New Delhi, India";
 
-export function TripCard({ trip }: TripCardProps) {
-  const { isSaved, toggle } = useWishlist();
-  const saved = isSaved(trip.slug);
+// ── Map button ────────────────────────────────────────────────────────────
+function MiniMap({ trip }: { trip: Trip }) {
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(ORIGIN)}&destination=${encodeURIComponent(trip.destination + ", " + trip.country)}`;
+  return (
+    <a
+      href={mapsUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-center w-full h-full"
+      title={`Directions: ${ORIGIN} → ${trip.destination}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* White solid: route line + destination pin */}
+      <svg viewBox="0 0 44 44" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Route line from bottom-left to pin */}
+        <path
+          d="M 8 36 C 10 28, 8 22, 14 16 C 18 12, 22 11, 26 8"
+          stroke="white"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity="0.7"
+        />
+        {/* Origin dot */}
+        <circle cx="8" cy="36" r="3.5" fill="white" />
+        {/* Destination pin — solid filled teardrop */}
+        <path
+          d="M 26 1 C 21 1, 17 5.2, 17 10.2 C 17 16.5, 26 24, 26 24 C 26 24, 35 16.5, 35 10.2 C 35 5.2, 31 1, 26 1 Z"
+          fill="white"
+        />
+        {/* Cutout dot inside pin */}
+        <circle cx="26" cy="10" r="3.2" fill="#0a5562" />
+      </svg>
+    </a>
+  );
+}
+
+// ── TripCard ───────────────────────────────────────────────────────────────
+interface TripCardProps {
+  trip: Trip;
+  isWishlisted?: boolean;
+  onWishlistToggle?: () => void;
+}
+
+export function TripCard({ trip, isWishlisted, onWishlistToggle }: TripCardProps) {
+  const [localWishlisted, setLocalWishlisted] = useState(false);
+  const wishlisted = isWishlisted ?? localWishlisted;
+
+  const nextSlot = trip.availableDates.find((d) => d.slotsLeft > 0);
+  const priceLabel = `₹${trip.priceINR.toLocaleString("en-IN")}`;
 
   return (
-    <Link
-      href={`/trips/${trip.slug}`}
-      className="group block bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+    <div
+      className="flex flex-col bg-[#F2F2F2] rounded-[32px] px-5 pt-5 pb-6 gap-5"
+      style={{
+        boxShadow:
+          "0 10px 30px rgba(0,0,0,0.08), -5px -5px 14px rgba(255,255,255,0.78), 5px 5px 14px rgba(0,0,0,0.06)",
+      }}
     >
-      {/* Image */}
-      <div className="relative h-52 overflow-hidden">
+
+      {/* ════════════════════════════════════
+          IMAGE
+      ════════════════════════════════════ */}
+      <div className="relative w-full rounded-[22px] overflow-hidden" style={{ height: "230px" }}>
         <Image
           src={trip.image}
           alt={trip.title}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover object-center"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
 
-        {/* Category badge */}
-        <div className="absolute top-3 left-3">
-          <span className="bg-[#f4a261] text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">
+        {/* Top-left: Price */}
+        <div className="absolute top-3 left-3 z-10">
+          <div
+            className="rounded-2xl px-3 py-2"
+            style={{ background: "rgba(0,0,0,0.32)", backdropFilter: "blur(10px)" }}
+          >
+            <p className="text-[9px] text-white/55 font-medium leading-none mb-[3px] tracking-wide uppercase">From</p>
+            <p className="text-[20px] font-extrabold text-white leading-none tracking-tight">{priceLabel}</p>
+          </div>
+        </div>
+
+        {/* Top-right: Category pill + Wishlist */}
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+          <span
+            className="text-gray-600 text-[11px] font-medium px-3 py-[5px] rounded-full"
+            style={{ background: "rgba(255,255,255,0.88)", backdropFilter: "blur(8px)", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
+          >
             {trip.category}
           </span>
-        </div>
-
-        {/* Wishlist + Status row */}
-        <div className="absolute top-3 right-3 flex items-center gap-2">
           <button
             type="button"
-            aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-            onClick={(e) => { e.preventDefault(); toggle(trip.slug); }}
-            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors duration-200 ${
-              saved
-                ? "bg-[#0d7377] text-white"
-                : "bg-white/80 backdrop-blur-sm text-gray-500 hover:bg-white hover:text-[#0d7377]"
-            }`}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onWishlistToggle) { onWishlistToggle(); } else { setLocalWishlisted((w) => !w); } }}
+            className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
+            style={{ background: "rgba(255,255,255,0.82)", backdropFilter: "blur(8px)", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
+            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           >
-            <Heart className={`w-4 h-4 ${saved ? "fill-white" : ""}`} />
+            <Heart
+              className="w-3.5 h-3.5 transition-colors duration-200"
+              style={{ fill: wishlisted ? "#ef4444" : "none", stroke: wishlisted ? "#ef4444" : "#6b7280", strokeWidth: 1.8 }}
+            />
           </button>
-          <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLES[trip.status]}`}>
-            {trip.status}
-          </span>
         </div>
 
-        {/* Price */}
-        <div className="absolute bottom-3 right-3">
-          <span className="bg-white/95 backdrop-blur-sm text-[#0d7377] text-sm font-bold px-3 py-1 rounded-full">
-            From {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(trip.priceINR)}
-          </span>
+        {/* Bottom-left: Title + Location */}
+        <div className="absolute bottom-3 left-3 z-10 pr-28">
+          <h3 className="text-white font-bold leading-snug line-clamp-1 mb-1" style={{ fontSize: "18px" }}>
+            {trip.title}
+          </h3>
+          <div className="flex items-center gap-1">
+            <MapPin className="w-3 h-3 text-[#D1D5DB] shrink-0" />
+            <span className="text-[13px] text-[#D1D5DB]">{trip.destination}, {trip.country}</span>
+          </div>
+        </div>
+
+        {/* Bottom-right: Start Route CTA */}
+        <div className="absolute bottom-3 right-3 z-10">
+          <Link
+            href={`/trips/${trip.slug}`}
+            className="inline-flex items-center gap-1.5 text-gray-800 text-[12px] font-semibold px-4 py-2 rounded-full transition-colors hover:bg-white"
+            style={{ background: "rgba(255,255,255,0.9)", backdropFilter: "blur(8px)", boxShadow: "0 3px 12px rgba(0,0,0,0.15)" }}
+          >
+            Book Now
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
 
-      {/* Body */}
-      <div className="p-5">
-        {/* Destination */}
-        <div className="flex items-center gap-1.5 mb-2">
-          <MapPin className="w-3.5 h-3.5 text-[#0d7377]" />
-          <span className="text-[#0d7377] text-xs font-medium tracking-wide">
-            {trip.destination}, {trip.country}
-          </span>
+      {/* ════════════════════════════════════
+          CONTENT SECTION
+      ════════════════════════════════════ */}
+      <div className="flex gap-3 items-stretch min-w-0">
+
+        {/* Left: description + stats + rating */}
+        <div className="flex-1 flex flex-col gap-3 min-w-0">
+
+          {/* Short description */}
+          <p className="text-[12px] text-gray-500 leading-relaxed line-clamp-2">
+            {trip.shortDescription}
+          </p>
+
+          {/* Stats row */}
+          <div className="flex items-start justify-between">
+            <div className="flex items-start gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-gray-400 mt-[1px] shrink-0" />
+              <div>
+                <p className="text-[14px] font-bold text-gray-900 leading-none">{trip.duration}D</p>
+                <p className="text-[10px] text-gray-400 mt-[3px]">Duration</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-1.5">
+              <Users className="w-3.5 h-3.5 text-gray-400 mt-[1px] shrink-0" />
+              <div>
+                <p className="text-[14px] font-bold text-gray-900 leading-none">{trip.groupSize.max}</p>
+                <p className="text-[10px] text-gray-400 mt-[3px]">Max Group</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-gray-400 mt-[1px] shrink-0" />
+              <div>
+                <p className="text-[14px] font-bold text-gray-900 leading-none">
+                  {nextSlot ? formatBatchDate(nextSlot.departureDate) : "TBD"}
+                </p>
+                <p className="text-[10px] text-gray-400 mt-[3px]">Next Batch</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Rating row */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#FBBF24] text-[14px] leading-none">★</span>
+            <span className="text-[14px] font-bold text-gray-900 leading-none">{trip.rating.toFixed(1)}</span>
+            <span className="text-[11px] text-gray-400">· {trip.reviewCount} reviews</span>
+            {nextSlot && nextSlot.slotsLeft <= 4 && (
+              <span className="ml-auto text-[10px] font-semibold text-[#f4a261]">
+                {nextSlot.slotsLeft} spots left
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Title */}
-        <h3
-          className="text-[#1a1a2e] text-lg font-bold leading-snug mb-3 group-hover:text-[#0d7377] transition-colors line-clamp-2"
-          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        {/* Right: map button */}
+        <div
+          className="w-[78px] h-[78px] rounded-[18px] shrink-0 flex items-center justify-center self-end"
+          style={{ background: "#0a5562" }}
         >
-          {trip.title}
-        </h3>
-
-        {/* Short description */}
-        <p className="text-gray-500 text-sm leading-relaxed mb-4 line-clamp-2">
-          {trip.shortDescription}
-        </p>
-
-        {/* Meta row */}
-        <div className="flex items-center gap-4 pt-3 border-t border-gray-100">
-          <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-            <Clock className="w-3.5 h-3.5" />
-            {trip.duration} days
-          </div>
-          <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-            <Users className="w-3.5 h-3.5" />
-            Max {trip.groupSize.max}
-          </div>
-          <div className="flex items-center gap-1 text-gray-500 text-xs ml-auto">
-            <Star className="w-3.5 h-3.5 fill-[#f4a261] text-[#f4a261]" />
-            <span className="font-medium text-gray-700">{trip.rating}</span>
-            <span className="text-gray-400">({trip.reviewCount})</span>
-          </div>
-        </div>
-
-        {/* CTA */}
-        <div className="mt-4 flex items-center text-[#0d7377] text-sm font-semibold gap-1 group-hover:gap-2 transition-all">
-          View Details
-          <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          <MiniMap trip={trip} />
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

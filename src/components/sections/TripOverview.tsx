@@ -1,6 +1,5 @@
 import { CheckCircle2, XCircle, CalendarDays } from "lucide-react";
 import { Trip, TripDateSlot } from "@/types/trip";
-import { DateRangePicker } from "@/components/common/DateRangePicker";
 import { LocationDropdown } from "@/components/common/LocationDropdown";
 import { PickupLocation } from "@/lib/data/locations";
 
@@ -8,13 +7,6 @@ interface TripOverviewProps {
   trip: Trip;
   selectedDateSlot: TripDateSlot;
   onDateChange: (slot: TripDateSlot) => void;
-  fromDate: string;
-  toDate: string;
-  onFromDateChange: (val: string) => void;
-  onToDateChange: (val: string) => void;
-  onClearDates: () => void;
-  dateRangeError: boolean;
-  filteredSlots: TripDateSlot[];
   pickupLocation: PickupLocation;
   dropLocation: PickupLocation;
   onPickupChange: (loc: PickupLocation) => void;
@@ -33,50 +25,20 @@ export function TripOverview({
   trip,
   selectedDateSlot,
   onDateChange,
-  fromDate,
-  toDate,
-  onFromDateChange,
-  onToDateChange,
-  onClearDates,
-  dateRangeError,
-  filteredSlots,
   pickupLocation,
   dropLocation,
   onPickupChange,
   onDropChange,
 }: TripOverviewProps) {
-  const hasDateFilter = fromDate || toDate;
-
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
-      {/* Date range picker */}
-      <div className="mb-5">
-        <DateRangePicker
-          fromDate={fromDate}
-          toDate={toDate}
-          onFromChange={onFromDateChange}
-          onToChange={onToDateChange}
-          onClear={onClearDates}
-          minDays={trip.duration}
-          hasError={dateRangeError}
-        />
-      </div>
-
-      <hr className="border-gray-100 mb-5" />
-
       {/* Date slot selector */}
       <div className="mb-6">
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
           Choose Your Slots
         </p>
-        {/* Horizontally scrollable row — accommodates any number of slots */}
-        {filteredSlots.length === 0 && hasDateFilter ? (
-          <p className="text-sm text-gray-400 py-2">
-            No departures available for selected dates — try a wider range
-          </p>
-        ) : (
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
-            {filteredSlots.map((slot) => {
+        <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
+            {trip.availableDates.map((slot) => {
               const { text: slotsText, color: slotsColor } = slotsLeftLabel(slot.slotsLeft, slot.slotsTotal);
               const isSelected = slot.id === selectedDateSlot.id;
               const isSoldOut = slot.slotsLeft === 0;
@@ -106,7 +68,6 @@ export function TripOverview({
               );
             })}
           </div>
-        )}
       </div>
 
       <hr className="border-gray-100 mb-5" />

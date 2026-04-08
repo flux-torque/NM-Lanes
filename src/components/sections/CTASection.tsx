@@ -25,9 +25,10 @@ export function CTASection() {
           src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1600&q=80"
           alt="Traveler overlooking a scenic landscape"
           fill
-          className="object-cover object-center opacity-15"
+          className="object-cover object-center"
           sizes="100vw"
         />
+        <div className="absolute inset-0 bg-black/60" />
       </div>
 
       {/* Decorative travel elements */}

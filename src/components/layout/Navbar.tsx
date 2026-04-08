@@ -8,24 +8,18 @@ import { useScrollPosition } from "@/hooks/useScrollPosition";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { navItems } from "@/lib/data/navigation";
 
-// Pages that start with a light/white background — navbar must always be solid
-const LIGHT_BG_PAGES = ["/trips", "/treks"];
-
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const scrollY = useScrollPosition();
 
-  const isLightPage = LIGHT_BG_PAGES.some((p) => pathname === p || pathname.startsWith(p + "/"));
-  const isScrolled = isLightPage || scrollY > 10;
+  const isScrolled = scrollY > 10;
 
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-30 transition-all duration-300 ${
-          isScrolled
-            ? "bg-white/95 backdrop-blur-md shadow-sm"
-            : "bg-transparent"
+        className={`fixed top-0 left-0 right-0 z-30 transition-all duration-300 bg-white/95 backdrop-blur-md ${
+          isScrolled ? "shadow-sm" : ""
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -36,9 +30,7 @@ export function Navbar() {
                 <Compass className="w-5 h-5 text-white" strokeWidth={1.8} />
               </div>
               <span
-                className={`text-xl font-bold tracking-tight transition-colors ${
-                  isScrolled ? "text-[#1a1a2e]" : "text-white"
-                }`}
+                className="text-xl font-bold tracking-tight text-[#1a1a2e]"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Nomad Lanes
@@ -51,9 +43,7 @@ export function Navbar() {
                 item.disabled ? (
                   <span
                     key={item.href}
-                    className={`px-5 py-2.5 text-[15px] font-medium rounded-full cursor-not-allowed transition-colors ${
-                      isScrolled ? "text-gray-300" : "text-white/30"
-                    }`}
+                    className="px-5 py-2.5 text-[15px] font-medium rounded-full cursor-not-allowed text-gray-300"
                   >
                     {item.label}
                   </span>
@@ -63,12 +53,8 @@ export function Navbar() {
                     href={item.href}
                     className={`px-5 py-2.5 text-[15px] font-medium rounded-full transition-colors ${
                       pathname === item.href
-                        ? isScrolled
-                          ? "text-[#0d7377] bg-[#0d7377]/8"
-                          : "text-white bg-white/15"
-                        : isScrolled
-                          ? "text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-black/5"
-                          : "text-white/80 hover:text-white hover:bg-white/10"
+                        ? "text-[#0d7377] bg-[#0d7377]/8"
+                        : "text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-black/5"
                     }`}
                   >
                     {item.label}
@@ -90,9 +76,7 @@ export function Navbar() {
             {/* Mobile hamburger */}
             <button
               onClick={() => setMobileOpen(true)}
-              className={`lg:hidden w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
-                isScrolled ? "hover:bg-black/5 text-[#1a1a2e]" : "hover:bg-white/10 text-white"
-              }`}
+              className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full transition-colors hover:bg-black/5 text-[#1a1a2e]"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />

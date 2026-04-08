@@ -1,354 +1,179 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
-import { Search, Calendar, DollarSign, Users, ChevronDown, Compass } from "lucide-react";
-import { DateRangePicker } from "@/components/common/DateRangePicker";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { HeroSearchBar } from "@/components/common/HeroSearchBar";
 
-const STATS = [
-  { value: "10M+", label: "Total Customers" },
-  { value: "09+", label: "Years of Experience" },
-  { value: "12K", label: "Total Destinations" },
-  { value: "5.0", label: "Average Rating" },
+const DESTINATIONS = [
+  {
+    id: 0,
+    name: "SPITI",
+    subtitle: "Explore Beautiful",
+    image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1920&q=80",
+    alt: "Spiti Valley dramatic mountain landscape with Key Monastery",
+  },
+  {
+    id: 1,
+    name: "MANALI",
+    subtitle: "Discover Majestic",
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1920&q=80",
+    alt: "Manali snow-capped Himalayan peaks and lush valley",
+  },
+  {
+    id: 2,
+    name: "LEH",
+    subtitle: "Journey Through",
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=80",
+    alt: "Leh Ladakh panoramic mountain vista with crystal lake",
+  },
+  {
+    id: 3,
+    name: "DEHRADUN",
+    subtitle: "Escape To",
+    image: "https://images.unsplash.com/photo-1477346611705-65d1883cee1e?w=1920&q=80",
+    alt: "Dehradun lush green valley and Himalayan foothills at golden hour",
+  },
 ];
-
-const BUDGET_OPTIONS = ["Any Budget", "Under ₹25,000", "₹25,000–₹75,000", "₹75,000–₹1,50,000", "₹1,50,000+"];
-const GROUP_OPTIONS = ["Any Group", "Solo", "Couple", "Small Group (3–8)", "Large Group (9+)"];
-const TYPE_OPTIONS = ["Trips", "Treks"] as const;
-type TravelType = (typeof TYPE_OPTIONS)[number];
-
-interface SearchState {
-  startDate: string;
-  endDate: string;
-  budget: string;
-  group: string;
-  type: TravelType;
-}
 
 export function HeroSection() {
   const shouldReduceMotion = useReducedMotion();
-  const router = useRouter();
-  const [search, setSearch] = useState<SearchState>({ startDate: "", endDate: "", budget: "", group: "", type: "Trips" });
-  const [dateOpen, setDateOpen] = useState(false);
-  const [budgetOpen, setBudgetOpen] = useState(false);
-  const [groupOpen, setGroupOpen] = useState(false);
-  const [typeOpen, setTypeOpen] = useState(false);
-  const [searching, setSearching] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [autoKey, setAutoKey] = useState(0);
 
-  function closeAll() {
-    setDateOpen(false);
-    setBudgetOpen(false);
-    setGroupOpen(false);
-    setTypeOpen(false);
-  }
+  const total = DESTINATIONS.length;
 
-  function handleSearch() {
-    setSearching(true);
-    const base = search.type === "Treks" ? "/treks" : "/trips";
-    const params = new URLSearchParams();
-    if (search.startDate) params.set("from", search.startDate);
-    if (search.endDate) params.set("to", search.endDate);
-    const qs = params.toString();
-    router.push(qs ? `${base}?${qs}` : base);
-  }
+  const goTo = useCallback((index: number, dir: number, manual = false) => {
+    setDirection(dir);
+    setCurrent(index);
+    if (manual) setAutoKey((k) => k + 1);
+  }, []);
 
-  const dateLabel = search.startDate && search.endDate
-    ? `${new Date(search.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${new Date(search.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-    : search.startDate
-    ? `From ${new Date(search.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-    : "When?";
+  const prev = useCallback(() => goTo((current - 1 + total) % total, -1, true), [current, total, goTo]);
+  const next = useCallback(() => goTo((current + 1) % total, 1, true), [current, total, goTo]);
 
-  const fadeUp = (delay = 0) => ({
-    initial: { opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 20 },
-    animate: { opacity: 1, y: 0 },
-    transition: {
-      duration: shouldReduceMotion ? 0 : 0.6,
-      delay: shouldReduceMotion ? 0 : delay,
-      ease: "easeOut" as const,
-    },
-  });
+  useEffect(() => {
+    if (shouldReduceMotion) return;
+    const t = setInterval(() => {
+      setDirection(1);
+      setCurrent((c) => (c + 1) % total);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [shouldReduceMotion, total, autoKey]);
+
+  const prevIdx = (current - 1 + total) % total;
+  const nextIdx = (current + 1) % total;
+
+  const imageVariants = {
+    enter: (dir: number) => ({ x: dir > 0 ? "3%" : "-3%", opacity: 0, scale: 1.04 }),
+    center: { x: "0%", opacity: 1, scale: 1, transition: { duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] as const } },
+    exit: (dir: number) => ({ x: dir > 0 ? "-3%" : "3%", opacity: 0, scale: 1.04, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] as const } }),
+  };
+
+  const textVariants = {
+    enter: (dir: number) => ({ y: dir > 0 ? 28 : -28, opacity: 0 }),
+    center: { y: 0, opacity: 1, transition: { duration: 0.55, delay: 0.18, ease: "easeOut" as const } },
+    exit: (dir: number) => ({ y: dir > 0 ? -18 : 18, opacity: 0, transition: { duration: 0.35, ease: "easeIn" as const } }),
+  };
 
   return (
-    // Extra bottom padding so the stat cards (which translate-y-1/2 out) are half-visible
-    <section className="relative w-full min-h-screen flex flex-col pb-12">
-      {/* Background — overflow-hidden here, NOT on the section, so stat card shadows aren't clipped */}
-      <div className="absolute inset-0 overflow-hidden">
-        <Image
-          src="/images/hero-bg.jpg"
-          alt="Mountain landscape at dusk"
-          fill
-          priority
-          className="object-cover object-center"
-          sizes="100vw"
-        />
-        {/* Gradient: dark at top for navbar legibility, fades out in middle, returns dark at bottom */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/65" />
-      </div>
+    <section
+      className="w-full px-4 sm:px-[6%] pt-16 pb-4 sm:pt-20 sm:pb-6 lg:pt-24 lg:pb-8"
+    >
+      {/* ── Hero card — no overflow-hidden so search bar dropdowns can escape ── */}
+      <div className="relative w-full rounded-2xl min-h-[580px] md:min-h-0 md:aspect-auto md:h-[48vw] md:max-h-[820px]">
 
-      {/* Main content — centered in the section */}
-      <div
-        className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-24 pb-16"
-        onClick={closeAll}
-      >
-        {/* Headline */}
-        <motion.h1
-          {...fadeUp(0.1)}
-          className="text-white leading-[1.1] tracking-tight mb-4"
-          style={{
-            fontFamily: "'Playfair Display', Georgia, serif",
-            fontSize: "clamp(2.4rem, 5.5vw, 4.8rem)",
-            fontWeight: 600,
-          }}
-        >
-          Extraordinary natural
-          <br />
-          and cultural charm
-        </motion.h1>
+        {/* Image layer — own overflow-hidden to clip slide animations inside rounded corners */}
+        <div className="absolute inset-0 rounded-2xl overflow-hidden">
+          <AnimatePresence initial={false} custom={direction}>
+            <motion.div key={current} custom={direction} variants={imageVariants} initial="enter" animate="center" exit="exit" className="absolute inset-0">
+              <Image
+                src={DESTINATIONS[current].image}
+                alt={DESTINATIONS[current].alt}
+                fill
+                priority={current === 0}
+                className="object-cover object-center"
+                sizes="88vw"
+              />
+            </motion.div>
+          </AnimatePresence>
+          {/* Dark overlay */}
+          <div className="absolute inset-0 bg-black/75" />
+        </div>
 
-        {/* Subheadline — one clean line */}
-        <motion.p
-          {...fadeUp(0.25)}
-          className="text-white/60 text-base sm:text-lg mb-10 max-w-sm"
-        >
-          Exploring the world is an unforgettable adventure.
-        </motion.p>
+        {/* ── Content: title + search bar grouped, sitting at 55% from top ── */}
+        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none select-none">
+          <div className="flex flex-col items-center w-full px-4 sm:px-8 md:px-[14%]" style={{ gap: "clamp(2rem, 8vw, 8rem)" }}>
 
-        {/* Search bar */}
-        <motion.div {...fadeUp(0.4)} className="w-full max-w-2xl">
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-2 shadow-2xl">
+            {/* Title */}
+            <AnimatePresence initial={false} custom={direction} mode="wait">
+              <motion.div
+                key={current}
+                custom={direction}
+                variants={textVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className="text-center w-full"
+              >
+                <p
+                  className="text-white/85 mb-1 leading-none"
+                  style={{ fontFamily: "'Dancing Script', cursive", fontSize: "clamp(0.9rem, 3.2vw, 2.2rem)", fontWeight: 600 }}
+                >
+                  {DESTINATIONS[current].subtitle}
+                </p>
+                <h1
+                  className="text-white leading-none"
+                  style={{ fontFamily: "'Inter', sans-serif", fontSize: "clamp(1.8rem, 10vw, 9rem)", fontWeight: 900, letterSpacing: "-0.02em" }}
+                >
+                  {DESTINATIONS[current].name}
+                </h1>
+              </motion.div>
+            </AnimatePresence>
 
-            {/* ── Mobile layout (< lg): 2×2 grid + full-width button ── */}
-            <div className="lg:hidden">
-              <div className="grid grid-cols-2 gap-1 mb-1">
-                {/* Dates */}
-                <div className="relative">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); closeAll(); setDateOpen((o) => !o); }}
-                    className="w-full flex items-center gap-2 px-3 py-3 rounded-xl hover:bg-white/10 transition-colors text-left"
-                  >
-                    <Calendar className="w-4 h-4 text-white/50 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Dates</span>
-                      <span className="text-white text-sm truncate block">{dateLabel}</span>
-                    </div>
-                    <ChevronDown className={`w-3.5 h-3.5 text-white/30 transition-transform shrink-0 ${dateOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {dateOpen && (
-                    <div className="absolute top-full mt-2 left-0 w-[280px] bg-white rounded-xl shadow-xl z-50 p-4" onClick={(e) => e.stopPropagation()}>
-                      <DateRangePicker fromDate={search.startDate} toDate={search.endDate} onFromChange={(val) => setSearch((s) => ({ ...s, startDate: val }))} onToChange={(val) => setSearch((s) => ({ ...s, endDate: val }))} onClear={() => setSearch((s) => ({ ...s, startDate: "", endDate: "" }))} minDays={1} hasError={false} />
-                    </div>
-                  )}
-                </div>
-
-                {/* Budget */}
-                <div className="relative">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); closeAll(); setBudgetOpen((o) => !o); }}
-                    className="w-full flex items-center gap-2 px-3 py-3 rounded-xl hover:bg-white/10 transition-colors text-left"
-                  >
-                    <DollarSign className="w-4 h-4 text-white/50 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Budget</span>
-                      <span className="text-white text-sm truncate block">{search.budget || "How much?"}</span>
-                    </div>
-                    <ChevronDown className={`w-3.5 h-3.5 text-white/30 transition-transform shrink-0 ${budgetOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {budgetOpen && (
-                    <div className="absolute top-full mt-2 right-0 w-full min-w-[180px] bg-white rounded-xl shadow-xl z-50 p-2" onClick={(e) => e.stopPropagation()}>
-                      {BUDGET_OPTIONS.map((opt) => (
-                        <button key={opt} className="w-full text-left px-3 py-2 text-sm text-gray-600 hover:bg-[#0d7377]/8 hover:text-[#0d7377] rounded-lg transition-colors" onClick={() => { setSearch((s) => ({ ...s, budget: opt === "Any Budget" ? "" : opt })); setBudgetOpen(false); }}>{opt}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Guest */}
-                <div className="relative">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); closeAll(); setGroupOpen((o) => !o); }}
-                    className="w-full flex items-center gap-2 px-3 py-3 rounded-xl hover:bg-white/10 transition-colors text-left"
-                  >
-                    <Users className="w-4 h-4 text-white/50 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Guest</span>
-                      <span className="text-white text-sm truncate block">{search.group || "Who's coming?"}</span>
-                    </div>
-                    <ChevronDown className={`w-3.5 h-3.5 text-white/30 transition-transform shrink-0 ${groupOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {groupOpen && (
-                    <div className="absolute top-full mt-2 left-0 w-full min-w-[180px] bg-white rounded-xl shadow-xl z-50 p-2" onClick={(e) => e.stopPropagation()}>
-                      {GROUP_OPTIONS.map((opt) => (
-                        <button key={opt} className="w-full text-left px-3 py-2 text-sm text-gray-600 hover:bg-[#0d7377]/8 hover:text-[#0d7377] rounded-lg transition-colors" onClick={() => { setSearch((s) => ({ ...s, group: opt === "Any Group" ? "" : opt })); setGroupOpen(false); }}>{opt}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Type */}
-                <div className="relative">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); closeAll(); setTypeOpen((o) => !o); }}
-                    className="w-full flex items-center gap-2 px-3 py-3 rounded-xl hover:bg-white/10 transition-colors text-left"
-                  >
-                    <Compass className="w-4 h-4 text-white/50 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Type</span>
-                      <span className="text-white text-sm truncate block">{search.type}</span>
-                    </div>
-                    <ChevronDown className={`w-3.5 h-3.5 text-white/30 transition-transform shrink-0 ${typeOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {typeOpen && (
-                    <div className="absolute top-full mt-2 right-0 w-full min-w-[140px] bg-white rounded-xl shadow-xl z-50 p-2" onClick={(e) => e.stopPropagation()}>
-                      {TYPE_OPTIONS.map((opt) => (
-                        <button key={opt} className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${search.type === opt ? "bg-[#0d7377]/8 text-[#0d7377] font-medium" : "text-gray-600 hover:bg-[#0d7377]/8 hover:text-[#0d7377]"}`} onClick={() => { setSearch((s) => ({ ...s, type: opt })); setTypeOpen(false); }}>{opt}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Full-width search button */}
-              <div className="p-1">
-                <button onClick={handleSearch} disabled={searching} className="w-full flex items-center justify-center gap-2 bg-white hover:bg-[#f9f5f0] disabled:opacity-70 text-[#0d7377] font-medium text-sm px-5 py-3 rounded-xl transition-colors">
-                  <Search className={`w-4 h-4 ${searching ? "animate-pulse" : ""}`} />
-                  {searching ? "Loading..." : "Search"}
-                </button>
-              </div>
-            </div>
-
-            {/* ── Desktop layout (lg+): single flex row ── */}
-            <div className="hidden lg:flex items-center gap-1">
-
-              {/* Dates */}
-              <div className="relative flex-1">
-                <button onClick={(e) => { e.stopPropagation(); closeAll(); setDateOpen((o) => !o); }} className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl hover:bg-white/10 transition-colors text-left">
-                  <Calendar className="w-4 h-4 text-white/50 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Dates</span>
-                    <span className="text-white text-sm truncate block">{dateLabel}</span>
-                  </div>
-                  <ChevronDown className={`w-4 h-4 text-white/30 transition-transform ${dateOpen ? "rotate-180" : ""}`} />
-                </button>
-                {dateOpen && (
-                  <div className="absolute top-full mt-2 left-0 w-[280px] bg-white rounded-xl shadow-xl z-50 p-4" onClick={(e) => e.stopPropagation()}>
-                    <DateRangePicker fromDate={search.startDate} toDate={search.endDate} onFromChange={(val) => setSearch((s) => ({ ...s, startDate: val }))} onToChange={(val) => setSearch((s) => ({ ...s, endDate: val }))} onClear={() => setSearch((s) => ({ ...s, startDate: "", endDate: "" }))} minDays={1} hasError={false} />
-                  </div>
-                )}
-              </div>
-
-              <div className="w-px h-7 bg-white/15 self-center shrink-0" />
-
-              {/* Budget */}
-              <div className="relative flex-1">
-                <button onClick={(e) => { e.stopPropagation(); closeAll(); setBudgetOpen((o) => !o); }} className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl hover:bg-white/10 transition-colors text-left">
-                  <DollarSign className="w-4 h-4 text-white/50 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Budget</span>
-                    <span className="text-white text-sm truncate block">{search.budget || "How much?"}</span>
-                  </div>
-                  <ChevronDown className={`w-4 h-4 text-white/30 transition-transform ${budgetOpen ? "rotate-180" : ""}`} />
-                </button>
-                {budgetOpen && (
-                  <div className="absolute top-full mt-2 left-0 w-full bg-white rounded-xl shadow-xl z-50 p-2" onClick={(e) => e.stopPropagation()}>
-                    {BUDGET_OPTIONS.map((opt) => (
-                      <button key={opt} className="w-full text-left px-3 py-2 text-sm text-gray-600 hover:bg-[#0d7377]/8 hover:text-[#0d7377] rounded-lg transition-colors" onClick={() => { setSearch((s) => ({ ...s, budget: opt === "Any Budget" ? "" : opt })); setBudgetOpen(false); }}>{opt}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="w-px h-7 bg-white/15 self-center shrink-0" />
-
-              {/* Guest */}
-              <div className="relative flex-1">
-                <button onClick={(e) => { e.stopPropagation(); closeAll(); setGroupOpen((o) => !o); }} className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl hover:bg-white/10 transition-colors text-left">
-                  <Users className="w-4 h-4 text-white/50 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Guest</span>
-                    <span className="text-white text-sm truncate block">{search.group || "Who's coming?"}</span>
-                  </div>
-                  <ChevronDown className={`w-4 h-4 text-white/30 transition-transform ${groupOpen ? "rotate-180" : ""}`} />
-                </button>
-                {groupOpen && (
-                  <div className="absolute top-full mt-2 left-0 w-full bg-white rounded-xl shadow-xl z-50 p-2" onClick={(e) => e.stopPropagation()}>
-                    {GROUP_OPTIONS.map((opt) => (
-                      <button key={opt} className="w-full text-left px-3 py-2 text-sm text-gray-600 hover:bg-[#0d7377]/8 hover:text-[#0d7377] rounded-lg transition-colors" onClick={() => { setSearch((s) => ({ ...s, group: opt === "Any Group" ? "" : opt })); setGroupOpen(false); }}>{opt}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="w-px h-7 bg-white/15 self-center shrink-0" />
-
-              {/* Type */}
-              <div className="relative flex-1">
-                <button onClick={(e) => { e.stopPropagation(); closeAll(); setTypeOpen((o) => !o); }} className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl hover:bg-white/10 transition-colors text-left">
-                  <Compass className="w-4 h-4 text-white/50 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-white/40 text-[10px] font-medium uppercase tracking-wider block">Type</span>
-                    <span className="text-white text-sm truncate block">{search.type}</span>
-                  </div>
-                  <ChevronDown className={`w-4 h-4 text-white/30 transition-transform ${typeOpen ? "rotate-180" : ""}`} />
-                </button>
-                {typeOpen && (
-                  <div className="absolute top-full mt-2 left-0 w-full bg-white rounded-xl shadow-xl z-50 p-2" onClick={(e) => e.stopPropagation()}>
-                    {TYPE_OPTIONS.map((opt) => (
-                      <button key={opt} className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${search.type === opt ? "bg-[#0d7377]/8 text-[#0d7377] font-medium" : "text-gray-600 hover:bg-[#0d7377]/8 hover:text-[#0d7377]"}`} onClick={() => { setSearch((s) => ({ ...s, type: opt })); setTypeOpen(false); }}>{opt}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Search button */}
-              <div className="p-1 shrink-0">
-                <button onClick={handleSearch} disabled={searching} className="flex items-center gap-2 bg-white hover:bg-[#f9f5f0] disabled:opacity-70 text-[#0d7377] font-medium text-sm px-5 py-3 rounded-xl transition-colors whitespace-nowrap">
-                  <Search className={`w-4 h-4 ${searching ? "animate-pulse" : ""}`} />
-                  {searching ? "Loading..." : "Search"}
-                </button>
-              </div>
-
+            {/* Search bar */}
+            <div className="pointer-events-auto w-full flex justify-center">
+              <HeroSearchBar />
             </div>
 
           </div>
-        </motion.div>
-      </div>
-
-      {/* Stats cards — on sm+ overlap into next section via translate-y-1/2; on mobile sit inline */}
-      <motion.div
-        initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: shouldReduceMotion ? 0 : 0.6, delay: shouldReduceMotion ? 0 : 0.55, ease: "easeOut" }}
-        className="relative sm:absolute sm:bottom-0 sm:left-0 sm:right-0 sm:translate-y-1/2 z-20 px-4 pb-8 sm:pb-0 sm:px-0"
-      >
-        <div className="w-full sm:w-[80%] lg:w-[65%] mx-auto grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
-          {STATS.map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 12 }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                transition: { duration: shouldReduceMotion ? 0 : 0.5, delay: shouldReduceMotion ? 0 : 0.6 + i * 0.08, ease: "easeOut" },
-              }}
-              whileHover={shouldReduceMotion ? {} : { y: -5, scale: 1.02, transition: { duration: 0.22, ease: "easeOut" } }}
-              className="bg-white rounded-2xl px-4 py-6 sm:py-8 text-center cursor-default"
-              style={{
-                boxShadow: "0 16px 48px rgba(0,0,0,0.18), 0 4px 16px rgba(0,0,0,0.10)",
-              }}
-            >
-              <div
-                className="text-[#1a1a2e] text-2xl sm:text-3xl font-semibold leading-none mb-2"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                {stat.value}
-              </div>
-              <div className="text-gray-400 text-xs tracking-wide">{stat.label}</div>
-            </motion.div>
-          ))}
         </div>
-      </motion.div>
+
+        {/* ── Left nav hover area ── */}
+        <button
+          className="absolute left-0 top-0 h-full w-[12%] sm:w-[13%] z-20 flex items-center justify-center group"
+          onClick={(e) => { e.stopPropagation(); prev(); }}
+          aria-label="Previous destination"
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-l-2xl" />
+          <div className="relative z-10 flex flex-col items-center gap-1.5">
+            <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 text-white/35 group-hover:text-white/95 transition-colors duration-300" />
+            <span className="text-[10px] sm:text-xs tracking-widest text-white/0 group-hover:text-white/60 transition-colors duration-300 hidden sm:block"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500 }}>
+              {DESTINATIONS[prevIdx].name}
+            </span>
+          </div>
+        </button>
+
+        {/* ── Right nav hover area ── */}
+        <button
+          className="absolute right-0 top-0 h-full w-[12%] sm:w-[13%] z-20 flex items-center justify-center group"
+          onClick={(e) => { e.stopPropagation(); next(); }}
+          aria-label="Next destination"
+        >
+          <div className="absolute inset-0 bg-gradient-to-l from-black/55 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-r-2xl" />
+          <div className="relative z-10 flex flex-col items-center gap-1.5">
+            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-white/35 group-hover:text-white/95 transition-colors duration-300" />
+            <span className="text-[10px] sm:text-xs tracking-widest text-white/0 group-hover:text-white/60 transition-colors duration-300 hidden sm:block"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500 }}>
+              {DESTINATIONS[nextIdx].name}
+            </span>
+          </div>
+        </button>
+
+      </div>
     </section>
   );
 }

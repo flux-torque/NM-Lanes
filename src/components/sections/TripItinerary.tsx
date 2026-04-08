@@ -10,7 +10,7 @@ interface TripItineraryProps {
 }
 
 function DayAccordion({ day, index }: { day: Trip["itinerary"][number]; index: number }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(index === 0);
   const shouldReduceMotion = useReducedMotion();
 
   return (
@@ -28,18 +28,12 @@ function DayAccordion({ day, index }: { day: Trip["itinerary"][number]; index: n
         aria-expanded={open}
       >
         {/* Day number — large, prominent */}
-        <div className="shrink-0 text-center w-14 sm:w-16">
-          <span
-            className="block text-2xl sm:text-3xl font-bold text-[#0d7377] leading-none"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            Day
+        <div className="shrink-0 text-center w-12 sm:w-14">
+          <span className="block text-[9px] font-bold text-[#0d7377] uppercase tracking-[0.18em] leading-none mb-1">
+            DAY
           </span>
-          <span
-            className="block text-3xl sm:text-4xl font-bold text-[#1a1a2e] leading-none mt-0.5"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            {day.day}
+          <span className="block text-2xl sm:text-3xl font-black text-[#1a1a2e] leading-none tabular-nums">
+            {String(day.day).padStart(2, "0")}
           </span>
         </div>
 
