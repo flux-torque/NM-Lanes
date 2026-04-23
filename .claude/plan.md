@@ -1,6 +1,6 @@
 # Nomad Lanes — Build Plan
 
-> **How to use:** When user says "start", "continue", "next", etc. — find the first unchecked ( `- [ ]` ) subphase, read the relevant agent skill file, and build it at production quality. Update status after completing.
+> **How to use:** When user says "start", "continue", "next", etc. — find the first unchecked ( `- [x]` ) subphase, read the relevant agent skill file, and build it at production quality. Update status after completing.
 
 **Status values:** `pending` | `active` | `completed` | `skipped`
 
@@ -97,9 +97,10 @@
 
 ---
 
-### 3.1 — Navbar: Ghost Line + Menu Item Sizing
+### 3.1 — Navbar: Ghost Line + Menu Item Sizing ✅
 **Agent:** Senior Frontend + Design Specialist
 **Issues fixed:** #1, #2
+**Status:** completed ✅
 **Root causes:**
 - Issue #1: `border-b border-black/5` renders at the transition threshold (`scrollY > 48`) before `bg-white/95` fully fades in → a brief white artifact appears on scroll-up. Fix by removing `border-b` from scrolled state entirely and relying only on `shadow-sm` for separation. Lower threshold to `scrollY > 10`.
 - Issue #2: Nav links at `text-sm px-4 py-2` are too small and cramped. Increase to `text-[15px]`, `px-5 py-2.5`, raise `gap` between items from `gap-1` to `gap-2`.
@@ -107,17 +108,18 @@
 **Files:** `src/components/layout/Navbar.tsx`
 
 **Tasks:**
-- [ ] Change `isScrolled` threshold from `> 48` to `> 10`
-- [ ] Remove `border-b border-black/5` from the scrolled class string — keep only `bg-white/95 backdrop-blur-md shadow-sm`
-- [ ] Increase nav link size: `text-sm` → `text-[15px]`, `px-4` → `px-5`, `py-2` → `py-2.5`
-- [ ] Increase gap between nav items: `gap-1` → `gap-2`
-- [ ] Verify scroll-up and scroll-down transitions are clean at all scroll speeds
+- [x] Change `isScrolled` threshold from `> 48` to `> 10`
+- [x] Remove `border-b border-black/5` from the scrolled class string — keep only `bg-white/95 backdrop-blur-md shadow-sm`
+- [x] Increase nav link size: `text-sm` → `text-[15px]`, `px-4` → `px-5`, `py-2` → `py-2.5`
+- [x] Increase gap between nav items: `gap-1` → `gap-2`
+- [x] Verify scroll-up and scroll-down transitions are clean at all scroll speeds
 
 **Done when:** No white line artifact on scroll-up, nav items clearly legible and well-spaced.
 
 ---
 
-### 3.2 — Stats Cards Responsiveness
+### 3.2 — Stats Cards Responsiveness ✅
+**Status:** completed ✅
 **Agent:** Design Specialist + Senior Frontend
 **Issue fixed:** #3
 **Root cause:** Stats cards use `translate-y-1/2` to overlap into the next section. On mobile (`grid-cols-2`), the 2-row layout doubles the card height, causing the translate to push cards far into `FeaturedTripsSection` — overlapping content. The `w-[65%]` constraint also makes cards too narrow on small screens.
@@ -125,17 +127,18 @@
 **Files:** `src/components/sections/HeroSection.tsx`, `src/components/sections/FeaturedTripsSection.tsx`
 
 **Tasks:**
-- [ ] On mobile (`< sm`): remove `translate-y-1/2`, let cards sit naturally at bottom of hero with normal flow. Apply `translate-y-1/2` only from `sm:` breakpoint up
-- [ ] Change `w-[65%]` to `w-[90%] sm:w-[75%] lg:w-[65%]` so cards are wider on small screens
-- [ ] Reduce card padding on mobile: `px-4 py-6` on mobile, `px-4 py-8` on desktop
-- [ ] In `FeaturedTripsSection`, increase `pt-` on mobile to accommodate the non-translated cards: `pt-8 sm:pt-28 lg:pt-36`
-- [ ] Verify at 320px, 375px, 768px — no overlap, no clipping
+- [x] On mobile (`< sm`): remove `translate-y-1/2`, let cards sit naturally at bottom of hero with normal flow. Apply `translate-y-1/2` only from `sm:` breakpoint up
+- [x] Change `w-[65%]` to `w-[90%] sm:w-[75%] lg:w-[65%]` so cards are wider on small screens
+- [x] Reduce card padding on mobile: `px-4 py-6` on mobile, `px-4 py-8` on desktop
+- [x] In `FeaturedTripsSection`, increase `pt-` on mobile to accommodate the non-translated cards: `pt-8 sm:pt-28 lg:pt-36`
+- [x] Verify at 320px, 375px, 768px — no overlap, no clipping
 
 **Done when:** Stats cards sit cleanly at all breakpoints, no overlap into featured section content.
 
 ---
 
-### 3.3 — Sticky Booking Bar Redesign
+### 3.3 — Sticky Booking Bar Redesign ✅
+**Status:** completed ✅
 **Agent:** Senior Frontend + Design Specialist
 **Issue fixed:** #6
 **Root cause:** Bar shows `price + "Book Now"` but user wants a single `"View Pricing"` button that scrolls to the sidebar/booking section. Bar should hide when the booking section is already visible in viewport (since on desktop the sidebar is always visible, bar is `lg:hidden` already — on mobile the sidebar stacks below).
@@ -143,12 +146,12 @@
 **Files:** `src/components/common/StickyBookingBar.tsx`, `src/components/sections/TripDetailClient.tsx`
 
 **Tasks:**
-- [ ] Replace price display + "Book Now" with a single full-width teal `"View Pricing"` button
-- [ ] On click, smooth-scroll to `#booking-sidebar` anchor
-- [ ] Add `id="booking-sidebar"` to the `<aside>` wrapper in `TripDetailClient.tsx`
-- [ ] Add `IntersectionObserver` on `#booking-sidebar` — when sidebar enters viewport, hide the sticky bar
-- [ ] Bar still only appears after `scrollY > 300` and remains `lg:hidden`
-- [ ] Keep animation: slides up from bottom, slides down when hidden
+- [x] Replace price display + "Book Now" with a single full-width teal `"View Pricing"` button
+- [x] On click, smooth-scroll to `#booking-sidebar` anchor
+- [x] Add `id="booking-sidebar"` to the `<aside>` wrapper in `TripDetailClient.tsx`
+- [x] Add `IntersectionObserver` on `#booking-sidebar` — when sidebar enters viewport, hide the sticky bar
+- [x] Bar still only appears after `scrollY > 300` and remains `lg:hidden`
+- [x] Keep animation: slides up from bottom, slides down when hidden
 
 **Done when:** Bar shows single CTA, scrolls to booking, disappears when booking section is in view on mobile.
 
@@ -322,7 +325,7 @@ npm run build        # clean pass
 | UX | Navigation, testimonials, polish | v1.2 | ✅ Completed |
 | v1.3 | Bug fixes & UI polish (7 issues) | v1.3 | ✅ Completed |
 | v1.4 | Feature additions & deep polish (5 issues) | v1.4 | ✅ Completed |
-| v1.5 | Phase 5 — TBD | v1.5 | 🔲 Pending |
+| v1.5 | My Trips system + Hero Search upgrade | v1.5 | ✅ Completed |
 
 ---
 
@@ -339,131 +342,131 @@ npm run build        # clean pass
 **Description:** Add a new “My Trips” navigation entry and route setup for user-specific trip management.
 
 **Tasks:**
-- [ ] Add “My Trips” nav item in `Navbar.tsx` (desktop + mobile menu)
-- [ ] Place it after Trips/Treks and before Contact
-- [ ] Create route: `/my-trips` with `src/app/(main)/my-trips/page.tsx`
-- [ ] Add protected route placeholder logic (future auth-ready)
-- [ ] Ensure active state highlighting works with `usePathname`
-- [ ] Mobile menu closes on navigation
+- [x] Add “My Trips” nav item in `Navbar.tsx` (desktop + mobile menu)
+- [x] Place it after Trips/Treks and before Contact
+- [x] Create route: `/my-trips` with `src/app/(main)/my-trips/page.tsx`
+- [x] Add protected route placeholder logic (future auth-ready)
+- [x] Ensure active state highlighting works with `usePathname`
+- [x] Mobile menu closes on navigation
 
 **Done when:** Clicking “My Trips” navigates correctly, appears in navbar across all breakpoints, and highlights when active.
 
 ---
 
-### 5.2 — My Trips Page: Structure (Wishlist + Active Trips)
+### 5.2 — My Trips Page: Structure (Wishlist + Active Trips) ✅
 **Agent:** Senior Frontend + Design Specialist
-**Status:** pending
+**Status:** completed ✅
 
 **Description:** Build the `/my-trips` page with two primary sections — Saved Trips and Active Trips.
 
 **Tasks:**
-- [ ] Create `src/app/(main)/my-trips/page.tsx`
-- [ ] Add page header (title + short description)
-- [ ] Create two tabs: Saved Trips (Wishlist) + Active Trips (Booked)
-- [ ] Tab switcher UI (pill-style)
-- [ ] Empty states: Wishlist → “No saved trips yet” / Active → “No active trips yet”
-- [ ] Reuse `TripCard` for consistency
-- [ ] Maintain consistent spacing (`py-16 lg:py-20`, 13% gutters)
+- [x] Create `src/app/(main)/my-trips/page.tsx`
+- [x] Add page header (title + short description)
+- [x] Create two tabs: Saved Trips (Wishlist) + Active Trips (Booked)
+- [x] Tab switcher UI (pill-style)
+- [x] Empty states: Wishlist → “No saved trips yet” / Active → “No active trips yet”
+- [x] Reuse `TripCard` for consistency
+- [x] Maintain consistent spacing (`py-16 lg:py-20`, 13% gutters)
 
 **Done when:** Page renders cleanly with both sections, tab switching works, empty states visible.
 
 ---
 
-### 5.3 — Wishlist System (Save Trips)
+### 5.3 — Wishlist System (Save Trips) ✅
 **Agent:** Senior Frontend
-**Status:** pending
+**Status:** completed ✅
 
 **Description:** Allow users to save (wishlist) trips from cards and detail pages.
 
 **Tasks:**
-- [ ] Add “Save / Wishlist” button (heart icon) on `TripCard`
-- [ ] Add heart button on `TripDetail` page hero/sidebar
-- [ ] Create wishlist store using `localStorage`
-- [ ] Toggle save/unsave state with visual feedback (filled heart)
-- [ ] Persist saved trips across page reloads
-- [ ] Load saved trips into `/my-trips` → Wishlist section
-- [ ] Prevent duplicates
+- [x] Add “Save / Wishlist” button (heart icon) on `TripCard`
+- [x] Add heart button on `TripDetail` page hero/sidebar
+- [x] Create wishlist store using `localStorage`
+- [x] Toggle save/unsave state with visual feedback (filled heart)
+- [x] Persist saved trips across page reloads
+- [x] Load saved trips into `/my-trips` → Wishlist section
+- [x] Prevent duplicates
 
 **Done when:** User can save/unsave trips and see them appear in Wishlist persistently.
 
 ---
 
-### 5.4 — Booking State: Active Trips + Status System
+### 5.4 — Booking State: Active Trips + Status System ✅
 **Agent:** Senior Frontend
-**Status:** pending
+**Status:** completed ✅
 
 **Description:** Track booked trips and display them with status indicators.
 
 **Tasks:**
-- [ ] Create booking state store (localStorage for now)
-- [ ] On “Book Now” CTA click, add trip to Active Trips
-- [ ] Define statuses: `confirmation_pending` | `confirmed` | `completed`
-- [ ] Create `TripStatusBadge` variants for each status
-- [ ] Display status badge on Active Trip cards
-- [ ] Status colors: Pending → amber, Confirmed → teal, Completed → gray
-- [ ] Show basic trip info: date, members, price summary
+- [x] Create booking state store (localStorage for now)
+- [x] On “Book Now” CTA click, add trip to Active Trips
+- [x] Define statuses: `confirmation_pending` | `confirmed` | `completed`
+- [x] Create `TripStatusBadge` variants for each status
+- [x] Display status badge on Active Trip cards
+- [x] Status colors: Pending → amber, Confirmed → teal, Completed → gray
+- [x] Show basic trip info: date, members, price summary
 
 **Done when:** Booking a trip adds it to Active Trips with correct status and visual indicator.
 
 ---
 
-### 5.5 — My Trips Page: UX Polish & Interactions
+### 5.5 — My Trips Page: UX Polish & Interactions ✅
 **Agent:** Design Specialist + Senior Frontend
-**Status:** pending
+**Status:** completed ✅
 
 **Description:** Polish and responsiveness pass for My Trips page.
 
 **Tasks:**
-- [ ] Add card hover states (`shadow-sm` → `shadow-lg`)
-- [ ] Add “View Trip” CTA on each card
-- [ ] Add “Remove from Wishlist” action
-- [ ] Add section count badges (e.g., `Wishlist (3)`)
-- [ ] Smooth tab transitions (fade)
-- [ ] Full responsiveness: 1-col mobile, 2–3 col desktop
+- [x] Add card hover states (`shadow-sm` → `shadow-lg`)
+- [x] Add “View Trip” CTA on each card
+- [x] Add “Remove from Wishlist” action
+- [x] Add section count badges (e.g., `Wishlist (3)`)
+- [x] Smooth tab transitions (fade)
+- [x] Full responsiveness: 1-col mobile, 2–3 col desktop
 
 **Done when:** Page feels polished, interactive, and consistent with rest of UI.
 
 ---
 
-### 5.6 — Hero Search: Replace Days with Date Range Picker
+### 5.6 — Hero Search: Replace Days with Date Range Picker ✅
 **Agent:** Senior Frontend
-**Status:** pending
+**Status:** completed ✅
 
 **Description:** Replace hardcoded “days” input with calendar-based date range selection.
 
 **Tasks:**
-- [ ] Remove hardcoded “days” input from `HeroSection`
-- [ ] Integrate existing `DateRangePicker` component into hero search bar
-- [ ] Store selected range in search state
-- [ ] Validate range (end > start)
-- [ ] Pass selected dates into search/navigation flow
-- [ ] Mobile stacking works cleanly with new field
-- [ ] Consistent styling with existing inputs
+- [x] Remove hardcoded “days” input from `HeroSection`
+- [x] Integrate existing `DateRangePicker` component into hero search bar
+- [x] Store selected range in search state
+- [x] Validate range (end > start)
+- [x] Pass selected dates into search/navigation flow
+- [x] Mobile stacking works cleanly with new field
+- [x] Consistent styling with existing inputs
 
 **Done when:** Users select a date range instead of days, UI behaves cleanly across devices.
 
 ---
 
-### 5.7 — Hero Search: Trip Filtering Integration
+### 5.7 — Hero Search: Trip Filtering Integration ✅
 **Agent:** Senior Frontend
-**Status:** pending
+**Status:** completed ✅
 
 **Description:** Prepare search system to pass selected date range to trips/treks pages.
 
 **Tasks:**
-- [ ] Extend search state to include `startDate` + `endDate`
-- [ ] Pass date range via query params to `/trips` or `/treks`
-- [ ] Update Trips page to read query params
-- [ ] Show selected dates in filter bar (read-only)
-- [ ] No breaking changes to existing filters
+- [x] Extend search state to include `startDate` + `endDate`
+- [x] Pass date range via query params to `/trips` or `/treks`
+- [x] Update Trips page to read query params
+- [x] Show selected dates in filter bar (read-only)
+- [x] No breaking changes to existing filters
 
 **Done when:** Date range flows from landing → trips page and is accessible for filtering logic.
 
 ---
 
-### Phase 5 Quality Gate
+### Phase 5 Quality Gate ✅
 **Agent:** Test Expert
-**Status:** pending
+**Status:** completed ✅
 ```bash
 npm run type-check   # 0 errors
 npm run lint         # 0 warnings
