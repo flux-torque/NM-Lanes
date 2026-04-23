@@ -1,45 +1,73 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
-const STORAGE_KEY = "nomad_lanes_wishlist";
+export function useWishlist(initialIds?: string[]) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [wishlistedIds, setWishlistedIds] = useState<Set<string>>(
+    () => new Set(initialIds ?? [])
+  );
 
-function readFromStorage(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeToStorage(slugs: string[]): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(slugs));
-  } catch {
-    // localStorage may be unavailable in private browsing
-  }
-}
-
-export function useWishlist() {
-  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
-
-  // Hydrate from localStorage after mount (avoids SSR mismatch — two-phase init is intentional)
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSavedSlugs(readFromStorage());
+    const supabase = createClient();
+
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data } = await supabase
+        .from("wishlist")
+        .select("trip_id")
+        .eq("user_id", user.id);
+
+      setWishlistedIds(new Set((data ?? []).map((w: { trip_id: string }) => w.trip_id)));
+    }
+
+    load();
   }, []);
 
-  const toggle = useCallback((slug: string) => {
-    setSavedSlugs((prev) => {
-      const next = prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug];
-      writeToStorage(next);
-      return next;
-    });
-  }, []);
+  const toggle = useCallback(
+    async (tripId: string) => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
 
-  const isSaved = useCallback((slug: string) => savedSlugs.includes(slug), [savedSlugs]);
+      if (!user) {
+        router.push(`/login?next=${encodeURIComponent(pathname ?? "/")}`);
+        return;
+      }
 
-  return { savedSlugs, toggle, isSaved };
+      // Optimistic update
+      setWishlistedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(tripId)) next.delete(tripId);
+        else next.add(tripId);
+        return next;
+      });
+
+      // DB sync
+      const { data: existing } = await supabase
+        .from("wishlist")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("trip_id", tripId)
+        .maybeSingle();
+
+      if (existing) {
+        await supabase.from("wishlist").delete().eq("id", existing.id);
+      } else {
+        await supabase.from("wishlist").insert({ user_id: user.id, trip_id: tripId });
+      }
+    },
+    [router, pathname]
+  );
+
+  const isWishlisted = useCallback(
+    (tripId: string) => wishlistedIds.has(tripId),
+    [wishlistedIds]
+  );
+
+  return { wishlistedIds, toggle, isWishlisted };
 }

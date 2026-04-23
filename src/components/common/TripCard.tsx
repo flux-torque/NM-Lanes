@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import { MapPin, Heart, ArrowRight, Calendar, Users, Clock } from "lucide-react";
 import { Trip } from "@/types/trip";
+import { useWishlist } from "@/hooks/useWishlist";
 
 // ── Format next batch date ─────────────────────────────────────────────────
 function formatBatchDate(dateStr: string): string {
@@ -62,8 +62,8 @@ interface TripCardProps {
 }
 
 export function TripCard({ trip, isWishlisted, onWishlistToggle }: TripCardProps) {
-  const [localWishlisted, setLocalWishlisted] = useState(false);
-  const wishlisted = isWishlisted ?? localWishlisted;
+  const { wishlistedIds, toggle: hookToggle } = useWishlist();
+  const wishlisted = isWishlisted !== undefined ? isWishlisted : wishlistedIds.has(trip.id);
 
   const nextSlot = trip.availableDates.find((d) => d.slotsLeft > 0);
   const priceLabel = `₹${trip.priceINR.toLocaleString("en-IN")}`;
@@ -87,6 +87,8 @@ export function TripCard({ trip, isWishlisted, onWishlistToggle }: TripCardProps
           fill
           className="object-cover object-center"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          placeholder="blur"
+          blurDataURL="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMyZDNhNGEiLz48L3N2Zz4="
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
 
@@ -111,7 +113,7 @@ export function TripCard({ trip, isWishlisted, onWishlistToggle }: TripCardProps
           </span>
           <button
             type="button"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onWishlistToggle) { onWishlistToggle(); } else { setLocalWishlisted((w) => !w); } }}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onWishlistToggle) { onWishlistToggle(); } else { hookToggle(trip.id); } }}
             className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
             style={{ background: "rgba(255,255,255,0.82)", backdropFilter: "blur(8px)", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
             aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
