@@ -1,4 +1,5 @@
-import { getAllTrips } from "@/lib/data/trips";
+import { getAllTrips } from "@/lib/data/trips-db";
+import { dbTripToTrip } from "@/lib/data/trip-mapper";
 import { TripCard } from "@/components/common/TripCard";
 import { Trip } from "@/types/trip";
 
@@ -6,10 +7,10 @@ interface RelatedTripsProps {
   trip: Trip;
 }
 
-export function RelatedTrips({ trip }: RelatedTripsProps) {
-  const allTrips = getAllTrips();
+export async function RelatedTrips({ trip }: RelatedTripsProps) {
+  const allDbTrips = await getAllTrips();
+  const allTrips = allDbTrips.map(dbTripToTrip);
 
-  // Same category first, exclude current trip, up to 3
   const sameCategory = allTrips.filter(
     (t) => t.slug !== trip.slug && t.category === trip.category
   );

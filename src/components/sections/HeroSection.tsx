@@ -66,12 +66,6 @@ export function HeroSection() {
   const prevIdx = (current - 1 + total) % total;
   const nextIdx = (current + 1) % total;
 
-  const imageVariants = {
-    enter: (dir: number) => ({ x: dir > 0 ? "3%" : "-3%", opacity: 0, scale: 1.04 }),
-    center: { x: "0%", opacity: 1, scale: 1, transition: { duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] as const } },
-    exit: (dir: number) => ({ x: dir > 0 ? "-3%" : "3%", opacity: 0, scale: 1.04, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] as const } }),
-  };
-
   const textVariants = {
     enter: (dir: number) => ({ y: dir > 0 ? 28 : -28, opacity: 0 }),
     center: { y: 0, opacity: 1, transition: { duration: 0.55, delay: 0.18, ease: "easeOut" as const } },
@@ -85,20 +79,24 @@ export function HeroSection() {
       {/* ── Hero card — no overflow-hidden so search bar dropdowns can escape ── */}
       <div className="relative w-full rounded-2xl min-h-[580px] md:min-h-0 md:aspect-auto md:h-[48vw] md:max-h-[820px]">
 
-        {/* Image layer — own overflow-hidden to clip slide animations inside rounded corners */}
+        {/* Image layer — all images always in DOM, CSS crossfade for instant transitions */}
         <div className="absolute inset-0 rounded-2xl overflow-hidden">
-          <AnimatePresence initial={false} custom={direction}>
-            <motion.div key={current} custom={direction} variants={imageVariants} initial="enter" animate="center" exit="exit" className="absolute inset-0">
+          {DESTINATIONS.map((dest, i) => (
+            <div
+              key={dest.id}
+              className="absolute inset-0 transition-opacity duration-700 ease-in-out"
+              style={{ opacity: i === current ? 1 : 0 }}
+            >
               <Image
-                src={DESTINATIONS[current].image}
-                alt={DESTINATIONS[current].alt}
+                src={dest.image}
+                alt={dest.alt}
                 fill
-                priority={current === 0}
+                priority
                 className="object-cover object-center"
                 sizes="88vw"
               />
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          ))}
           {/* Dark overlay */}
           <div className="absolute inset-0 bg-black/75" />
         </div>
@@ -120,7 +118,7 @@ export function HeroSection() {
               >
                 <p
                   className="text-white/85 mb-1 leading-none"
-                  style={{ fontFamily: "'Dancing Script', cursive", fontSize: "clamp(0.9rem, 3.2vw, 2.2rem)", fontWeight: 600 }}
+                  style={{ fontFamily: "var(--font-dancing), cursive", fontSize: "clamp(0.9rem, 3.2vw, 2.2rem)", fontWeight: 600 }}
                 >
                   {DESTINATIONS[current].subtitle}
                 </p>

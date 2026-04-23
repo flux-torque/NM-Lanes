@@ -5,12 +5,14 @@ import Link from "next/link";
 import { motion, useReducedMotion, useInView, AnimatePresence } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { TripCard } from "@/components/common/TripCard";
-import { trips } from "@/lib/data/trips";
+import { Trip } from "@/types/trip";
 
 type Tab = "trips" | "treks";
 
-const nonTrekTrips = trips.filter((t) => t.category !== "Trek").slice(0, 3);
-const trekTrips = trips.filter((t) => t.category === "Trek").slice(0, 3);
+interface FeaturedTripsSectionProps {
+  tripsList: Trip[];
+  treksList: Trip[];
+}
 
 // ── Typewriter cycling between "For Nomad" and "By Nomad" ──────────────────
 function AnimatedTagline() {
@@ -53,13 +55,13 @@ function AnimatedTagline() {
 }
 
 // ── Section ────────────────────────────────────────────────────────────────
-export function FeaturedTripsSection() {
+export function FeaturedTripsSection({ tripsList, treksList }: FeaturedTripsSectionProps) {
   const [activeTab, setActiveTab] = useState<Tab>("trips");
   const shouldReduceMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-60px" });
 
-  const displayed = activeTab === "trips" ? nonTrekTrips : trekTrips;
+  const displayed = activeTab === "trips" ? tripsList : treksList;
 
   return (
     <section className="relative z-0 bg-white pt-16 pb-20 lg:pt-20 lg:pb-24" ref={ref}>

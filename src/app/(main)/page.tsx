@@ -4,6 +4,8 @@ import { FeaturedTripsSection } from "@/components/sections/FeaturedTripsSection
 import { WhyUsSection } from "@/components/sections/WhyUsSection";
 import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
 import { CTASection } from "@/components/sections/CTASection";
+import { getFeaturedTrips } from "@/lib/data/trips-db";
+import { dbTripToTrip } from "@/lib/data/trip-mapper";
 
 export const metadata: Metadata = {
   title: "Nomad Lanes — Your Journey, Your Story",
@@ -25,11 +27,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const dbFeatured = await getFeaturedTrips();
+  const featured = dbFeatured.map(dbTripToTrip);
+  const tripsList = featured.filter((t) => t.category !== "Trek").slice(0, 3);
+  const treksList = featured.filter((t) => t.category === "Trek").slice(0, 3);
+
   return (
     <>
       <HeroSection />
-      <FeaturedTripsSection />
+      <FeaturedTripsSection tripsList={tripsList} treksList={treksList} />
       <WhyUsSection />
       <TestimonialsSection />
       <CTASection />

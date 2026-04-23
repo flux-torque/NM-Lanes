@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getTripBySlug, getAllTrips } from "@/lib/data/trips";
+import { getTripBySlug, getAllTripSlugs } from "@/lib/data/trips-db";
+import { dbTripToTrip } from "@/lib/data/trip-mapper";
 import { TripHero } from "@/components/sections/TripHero";
 import { TripDetailClient } from "@/components/sections/TripDetailClient";
 import { RelatedTrips } from "@/components/sections/RelatedTrips";
@@ -11,17 +12,19 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
-  const trips = getAllTrips();
-  return trips.map((trip) => ({ slug: trip.slug }));
+  const slugs = await getAllTripSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const trip = getTripBySlug(slug);
+  const dbTrip = await getTripBySlug(slug);
 
-  if (!trip) {
+  if (!dbTrip) {
     return { title: "Trip Not Found | Nomad Lanes" };
   }
+
+  const trip = dbTripToTrip(dbTrip);
 
   return {
     title: `${trip.title} | Nomad Lanes`,
@@ -36,11 +39,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TripDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const trip = getTripBySlug(slug);
+  const dbTrip = await getTripBySlug(slug);
 
-  if (!trip) {
+  if (!dbTrip) {
     notFound();
   }
+
+  const trip = dbTripToTrip(dbTrip);
 
   return (
     <main className="bg-white">
@@ -50,14 +55,35 @@ export default async function TripDetailPage({ params }: PageProps) {
         <TripDetailClient trip={trip} />
       </div>
 
-      {/* Related trips — full width sand background */}
+      {dbTrip.map_lat && dbTrip.map_lng && (
+        <section className="w-full px-[6%] pb-10">
+          <h2
+            className="text-2xl font-semibold text-[#1a1a2e] mb-5"
+            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+          >
+            Location
+          </h2>
+          <div className="rounded-2xl overflow-hidden border border-gray-100 shadow-sm" style={{ height: "340px" }}>
+            <iframe
+              src={`https://maps.google.com/maps?q=${dbTrip.map_lat},${dbTrip.map_lng}&output=embed`}
+              width="100%"
+              height="100%"
+              style={{ border: 0 }}
+              allowFullScreen
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title={`Map showing location of ${trip.title}`}
+            />
+          </div>
+        </section>
+      )}
+
       <section className="bg-[#f9f5f0] py-14">
         <div className="w-full px-[6%]">
           <RelatedTrips trip={trip} />
         </div>
       </section>
 
-      {/* Sticky booking bar — mobile only */}
       <StickyBookingBar trip={trip} />
     </main>
   );
