@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, Compass } from "lucide-react";
 import { useScrollPosition } from "@/hooks/useScrollPosition";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+import { NavbarUserButton } from "@/components/layout/NavbarUserButton";
 import { navItems } from "@/lib/data/navigation";
 
 export function Navbar() {
@@ -63,14 +64,9 @@ export function Navbar() {
               )}
             </nav>
 
-            {/* Desktop CTA */}
+            {/* Desktop CTA + Auth */}
             <div className="hidden lg:flex items-center gap-3">
-              <Link
-                href="/trips"
-                className="px-5 py-2.5 bg-[#0d7377] hover:bg-[#0a5f62] text-white text-sm font-semibold rounded-full transition-colors"
-              >
-                Book a Trip
-              </Link>
+              <NavbarUserButton />
             </div>
 
             {/* Mobile hamburger */}
