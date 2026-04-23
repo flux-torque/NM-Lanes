@@ -1,17 +1,37 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getUserWishlist } from "@/lib/data/wishlist-db";
+import { getUserBookings } from "@/lib/data/bookings-db";
+import { dbTripToTrip } from "@/lib/data/trip-mapper";
 import { MyTripsClient } from "@/components/sections/MyTripsClient";
-import { trips } from "@/lib/data/trips";
 
 export const metadata: Metadata = {
   title: "My Trips — Nomad Lanes",
   description: "View your saved trips, wishlists, and active bookings with Nomad Lanes.",
 };
 
-// Auth-ready placeholder — authentication and real data will be wired here in a future phase
-export default function MyTripsPage() {
+export default async function MyTripsPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/my-trips");
+  }
+
+  const [wishlistItems, bookings] = await Promise.all([
+    getUserWishlist(user.id),
+    getUserBookings(user.id),
+  ]);
+
+  const wishlistedTrips = wishlistItems
+    .filter((item) => item.trips)
+    .map((item) => dbTripToTrip(item.trips!));
+
   return (
     <main className="min-h-screen bg-[#f9f5f0]">
-      {/* Page header */}
       <div
         className="bg-[#1a1a2e] pt-32 pb-16"
         style={{ paddingLeft: "13%", paddingRight: "13%" }}
@@ -27,8 +47,7 @@ export default function MyTripsPage() {
         </p>
       </div>
 
-      {/* Tabs + content — client-side, wishlist and bookings loaded from localStorage */}
-      <MyTripsClient allTrips={trips} />
+      <MyTripsClient initialWishlistedTrips={wishlistedTrips} initialBookings={bookings} />
     </main>
   );
 }

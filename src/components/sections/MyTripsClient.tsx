@@ -3,51 +3,68 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import {
-  Heart, Compass,
-  ChevronRight, Pencil, Check, Trash2, Phone, User, Truck,
-} from "lucide-react";
-import type { Trip } from "@/types/trip";
-import { ROOM_OPTIONS, RoomType } from "@/types/trip";
+import { Heart, Compass, ChevronRight, Phone, User, Truck } from "lucide-react";
+import type { Trip, RoomType } from "@/types/trip";
+import { ROOM_OPTIONS } from "@/types/trip";
+import type { Booking } from "@/types/database";
 import { useWishlist } from "@/hooks/useWishlist";
-import { useBookings, Booking } from "@/hooks/useBookings";
 import { TripCard } from "@/components/common/TripCard";
 
 type ActiveTab = "wishlist" | "active";
 
-const BOOKING_STATUS_STYLES: Record<Booking["status"], { label: string; dot: string; badge: string; stubDot: string }> = {
-  confirmation_pending: {
+const BOOKING_STATUS_STYLES: Record<
+  Booking["status"],
+  { label: string; dot: string; badge: string; stubDot: string }
+> = {
+  pending: {
     label: "Pending Confirmation",
-    dot: "bg-[#f4a261]",
-    badge: "bg-[#f4a261]/15 text-[#e8883a]",
-    stubDot: "bg-[#f4a261]",
+    dot: "bg-amber-400",
+    badge: "bg-amber-400/15 text-amber-600",
+    stubDot: "bg-amber-400",
+  },
+  payment_confirmed: {
+    label: "Payment Confirmed",
+    dot: "bg-blue-400",
+    badge: "bg-blue-400/15 text-blue-600",
+    stubDot: "bg-blue-400",
   },
   confirmed: {
     label: "Confirmed",
     dot: "bg-emerald-400",
-    badge: "bg-emerald-500/15 text-emerald-400",
+    badge: "bg-emerald-400/15 text-emerald-600",
     stubDot: "bg-emerald-400",
   },
   completed: {
     label: "Completed",
     dot: "bg-gray-400",
-    badge: "bg-gray-400/20 text-gray-400",
+    badge: "bg-gray-400/15 text-gray-500",
     stubDot: "bg-gray-400",
+  },
+  cancelled: {
+    label: "Cancelled",
+    dot: "bg-red-400",
+    badge: "bg-red-400/15 text-red-500",
+    stubDot: "bg-red-400",
+  },
+  rejected: {
+    label: "Rejected",
+    dot: "bg-red-600",
+    badge: "bg-red-600/15 text-red-600",
+    stubDot: "bg-red-600",
   },
 };
 
 const TRIP_LEADER_DATA: Record<string, { name: string; phone: string; vehicleNumber: string }> = {
-  "sacred-valley-peru":       { name: "Rajesh Kumar",    phone: "+91 98765 43210", vehicleNumber: "DL 01 AB 1234" },
-  "amalfi-coast-italy":       { name: "Priya Nair",      phone: "+91 97654 32109", vehicleNumber: "MH 12 CD 5678" },
-  "kyoto-hidden-japan":       { name: "Arjun Mehta",     phone: "+91 96543 21098", vehicleNumber: "KA 05 EF 9012" },
-  "serengeti-safari":         { name: "Deepak Verma",    phone: "+91 95432 10987", vehicleNumber: "TN 09 GH 3456" },
-  "norwegian-fjords":         { name: "Sunita Rao",      phone: "+91 94321 09876", vehicleNumber: "GJ 18 IJ 7890" },
-  "rajasthan-royal-india":    { name: "Vikram Singh",    phone: "+91 93210 98765", vehicleNumber: "RJ 14 KL 2345" },
-  "everest-base-camp-trek":   { name: "Neha Kapoor",     phone: "+91 92109 87654", vehicleNumber: "UP 32 MN 6789" },
-  "annapurna-circuit-trek":   { name: "Sanjay Patel",    phone: "+91 91098 76543", vehicleNumber: "MP 09 OP 0123" },
-  "tour-du-mont-blanc":       { name: "Meera Iyer",      phone: "+91 90987 65432", vehicleNumber: "PB 10 QR 4567" },
+  "sacred-valley-peru":     { name: "Rajesh Kumar",  phone: "+91 98765 43210", vehicleNumber: "DL 01 AB 1234" },
+  "amalfi-coast-italy":     { name: "Priya Nair",    phone: "+91 97654 32109", vehicleNumber: "MH 12 CD 5678" },
+  "kyoto-hidden-japan":     { name: "Arjun Mehta",   phone: "+91 96543 21098", vehicleNumber: "KA 05 EF 9012" },
+  "serengeti-safari":       { name: "Deepak Verma",  phone: "+91 95432 10987", vehicleNumber: "TN 09 GH 3456" },
+  "norwegian-fjords":       { name: "Sunita Rao",    phone: "+91 94321 09876", vehicleNumber: "GJ 18 IJ 7890" },
+  "rajasthan-royal-india":  { name: "Vikram Singh",  phone: "+91 93210 98765", vehicleNumber: "RJ 14 KL 2345" },
+  "everest-base-camp-trek": { name: "Neha Kapoor",   phone: "+91 92109 87654", vehicleNumber: "UP 32 MN 6789" },
+  "annapurna-circuit-trek": { name: "Sanjay Patel",  phone: "+91 91098 76543", vehicleNumber: "MP 09 OP 0123" },
+  "tour-du-mont-blanc":     { name: "Meera Iyer",    phone: "+91 90987 65432", vehicleNumber: "PB 10 QR 4567" },
 };
-
 const DEFAULT_LEADER = { name: "Amit Sharma", phone: "+91 99887 76655", vehicleNumber: "HR 26 EF 9012" };
 
 function getTripLeader(slug: string) {
@@ -59,38 +76,48 @@ function cityCode(label: string): string {
 }
 
 function formatINR(amount: number) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
-}
-
-function tripTypeLabel(category: string): string {
-  return category === "Trek" ? "Trek" : "Trip";
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
 function bookingRef(id: string): string {
   return `NL-${id.slice(-6).toUpperCase()}`;
 }
 
-interface MyTripsClientProps {
-  allTrips: Trip[];
+function getRoomLabel(roomType: string | null): string {
+  return ROOM_OPTIONS.find((r) => r.type === (roomType as RoomType))?.label ?? roomType ?? "—";
 }
 
-export function MyTripsClient({ allTrips }: MyTripsClientProps) {
+function tripTypeLabel(category: string | null | undefined): string {
+  return category === "Trek" ? "Trek" : "Trip";
+}
+
+interface MyTripsClientProps {
+  initialWishlistedTrips: Trip[];
+  initialBookings: Booking[];
+}
+
+export function MyTripsClient({ initialWishlistedTrips, initialBookings }: MyTripsClientProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("wishlist");
   const shouldReduceMotion = useReducedMotion();
-  const { savedSlugs, toggle } = useWishlist();
-  const { bookings, updateBooking, removeBooking } = useBookings();
+
+  const wishlistInitialIds = useMemo(
+    () => initialWishlistedTrips.map((t) => t.id),
+    [initialWishlistedTrips]
+  );
+  const { isWishlisted, toggle } = useWishlist(wishlistInitialIds);
 
   const savedTrips = useMemo(
-    () => allTrips.filter((t) => savedSlugs.includes(t.slug)),
-    [allTrips, savedSlugs]
+    () => initialWishlistedTrips.filter((t) => isWishlisted(t.id)),
+    [initialWishlistedTrips, isWishlisted]
   );
 
-  const activeBookings = useMemo(
-    () =>
-      bookings
-        .map((b) => ({ booking: b, trip: allTrips.find((t) => t.slug === b.tripSlug) }))
-        .filter((x): x is { booking: Booking; trip: Trip } => !!x.trip),
-    [bookings, allTrips]
+  const visibleBookings = useMemo(
+    () => initialBookings.filter((b) => b.trips),
+    [initialBookings]
   );
 
   const fadeIn = {
@@ -115,7 +142,13 @@ export function MyTripsClient({ allTrips }: MyTripsClientProps) {
           <Heart className="w-4 h-4" />
           Wishlist
           {savedTrips.length > 0 && (
-            <span className={`ml-1 text-xs font-bold px-1.5 py-0.5 rounded-full ${activeTab === "wishlist" ? "bg-white/20 text-white" : "bg-[#0d7377]/10 text-[#0d7377]"}`}>
+            <span
+              className={`ml-1 text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                activeTab === "wishlist"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#0d7377]/10 text-[#0d7377]"
+              }`}
+            >
               {savedTrips.length}
             </span>
           )}
@@ -130,10 +163,16 @@ export function MyTripsClient({ allTrips }: MyTripsClientProps) {
           }`}
         >
           <Compass className="w-4 h-4" />
-          Active Trips
-          {activeBookings.length > 0 && (
-            <span className={`ml-1 text-xs font-bold px-1.5 py-0.5 rounded-full ${activeTab === "active" ? "bg-white/20 text-white" : "bg-[#0d7377]/10 text-[#0d7377]"}`}>
-              {activeBookings.length}
+          My Bookings
+          {visibleBookings.length > 0 && (
+            <span
+              className={`ml-1 text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                activeTab === "active"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#0d7377]/10 text-[#0d7377]"
+              }`}
+            >
+              {visibleBookings.length}
             </span>
           )}
         </button>
@@ -151,8 +190,8 @@ export function MyTripsClient({ allTrips }: MyTripsClientProps) {
                   <TripCard
                     key={trip.slug}
                     trip={trip}
-                    isWishlisted={true}
-                    onWishlistToggle={() => toggle(trip.slug)}
+                    isWishlisted={isWishlisted(trip.id)}
+                    onWishlistToggle={() => toggle(trip.id)}
                   />
                 ))}
               </div>
@@ -162,18 +201,12 @@ export function MyTripsClient({ allTrips }: MyTripsClientProps) {
 
         {activeTab === "active" && (
           <motion.div key="active" {...fadeIn}>
-            {activeBookings.length === 0 ? (
+            {visibleBookings.length === 0 ? (
               <ActiveTripsEmptyState />
             ) : (
               <div className="flex flex-col gap-6">
-                {activeBookings.map(({ booking, trip }) => (
-                  <BookingTicket
-                    key={booking.id}
-                    booking={booking}
-                    trip={trip}
-                    onUpdate={updateBooking}
-                    onRemove={() => removeBooking(booking.id)}
-                  />
+                {visibleBookings.map((booking) => (
+                  <BookingTicket key={booking.id} booking={booking} />
                 ))}
               </div>
             )}
@@ -192,13 +225,19 @@ function WishlistEmptyState() {
       <div className="w-16 h-16 rounded-2xl bg-[#0d7377]/8 flex items-center justify-center mb-5">
         <Heart className="w-7 h-7 text-[#0d7377]" />
       </div>
-      <h3 className="text-[#1a1a2e] text-xl font-semibold mb-2" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+      <h3
+        className="text-[#1a1a2e] text-xl font-semibold mb-2"
+        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+      >
         No saved trips yet
       </h3>
       <p className="text-gray-500 text-sm max-w-xs mb-6">
         Save trips you love and find them here whenever you&apos;re ready to book.
       </p>
-      <Link href="/trips" className="px-6 py-2.5 bg-[#0d7377] hover:bg-[#0a5f62] text-white text-sm font-semibold rounded-full transition-colors">
+      <Link
+        href="/trips"
+        className="px-6 py-2.5 bg-[#0d7377] hover:bg-[#0a5f62] text-white text-sm font-semibold rounded-full transition-colors"
+      >
         Browse Trips
       </Link>
     </div>
@@ -211,68 +250,62 @@ function ActiveTripsEmptyState() {
       <div className="w-16 h-16 rounded-2xl bg-[#0d7377]/8 flex items-center justify-center mb-5">
         <Compass className="w-7 h-7 text-[#0d7377]" />
       </div>
-      <h3 className="text-[#1a1a2e] text-xl font-semibold mb-2" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
-        No active trips yet
+      <h3
+        className="text-[#1a1a2e] text-xl font-semibold mb-2"
+        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+      >
+        No bookings yet
       </h3>
       <p className="text-gray-500 text-sm max-w-xs mb-6">
         Book a trip to see it here — track status, dates, and details.
       </p>
-      <Link href="/trips" className="px-6 py-2.5 bg-[#0d7377] hover:bg-[#0a5f62] text-white text-sm font-semibold rounded-full transition-colors">
+      <Link
+        href="/trips"
+        className="px-6 py-2.5 bg-[#0d7377] hover:bg-[#0a5f62] text-white text-sm font-semibold rounded-full transition-colors"
+      >
         Book a Trip
       </Link>
     </div>
   );
 }
 
-
 /* ─── Booking Ticket ────────────────────────────────────── */
 
 interface BookingTicketProps {
   booking: Booking;
-  trip: Trip;
-  onUpdate: (id: string, updates: Parameters<ReturnType<typeof useBookings>["updateBooking"]>[1]) => void;
-  onRemove: () => void;
 }
 
-function BookingTicket({ booking, trip, onUpdate, onRemove }: BookingTicketProps) {
+function BookingTicket({ booking }: BookingTicketProps) {
+  const trip = booking.trips!;
+  const dateSlot = booking.trip_dates;
   const statusStyle = BOOKING_STATUS_STYLES[booking.status];
-  const isPending = booking.status === "confirmation_pending";
-  const [editing, setEditing] = useState(false);
-  const [editMembers, setEditMembers] = useState(booking.memberCount);
-  const [editRoom, setEditRoom] = useState<RoomType>(booking.roomType as RoomType);
   const leader = getTripLeader(trip.slug);
   const ref = bookingRef(booking.id);
 
-  const fromCode = cityCode(booking.pickupLabel);
-  const toCode = cityCode(trip.destination);
+  const fromCode = cityCode(booking.pickup_label ?? "New Delhi");
+  const toCode = cityCode(trip.destination ?? "DST");
 
-  const deptDate = booking.departureDate
-    ? new Date(booking.departureDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-    : booking.departureDateLabel;
+  const deptDate = dateSlot?.departure_date
+    ? new Date(dateSlot.departure_date).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : dateSlot?.label ?? "—";
 
-  const retDate = booking.returnDate
-    ? new Date(booking.returnDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+  const retDate = dateSlot?.return_date
+    ? new Date(dateSlot.return_date).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
     : "—";
-
-  function handleSaveEdit() {
-    const room = ROOM_OPTIONS.find((r) => r.type === editRoom)!;
-    const newPricePerPerson = Math.round(trip.priceINR * room.priceMultiplier);
-    const newTotal = newPricePerPerson * editMembers + booking.locationSurcharge;
-    onUpdate(booking.id, {
-      memberCount: editMembers,
-      roomType: editRoom,
-      roomLabel: room.label,
-      pricePerPerson: newPricePerPerson,
-      totalPrice: newTotal,
-    });
-    setEditing(false);
-  }
 
   return (
     <div className="flex flex-col lg:flex-row gap-5 lg:gap-7 items-start">
       {/* ── Ticket ── */}
       <div className="relative bg-white rounded-2xl shadow-md overflow-hidden w-full lg:flex-1 min-w-0">
-        {/* Notch circles — desktop only, positioned at the stub/main boundary */}
+        {/* Notch circles */}
         <div
           className="absolute hidden sm:block w-7 h-7 rounded-full bg-[#f9f5f0] z-20 pointer-events-none"
           style={{ left: "116px", top: "-14px" }}
@@ -283,12 +316,11 @@ function BookingTicket({ booking, trip, onUpdate, onRemove }: BookingTicketProps
         />
 
         <div className="flex flex-col sm:flex-row">
-          {/* ── Left stub (desktop) / Top strip (mobile) ── */}
+          {/* ── Left stub ── */}
           <div className="bg-[#1a1a2e] sm:w-[130px] flex-shrink-0 flex sm:flex-col items-center justify-between sm:justify-center px-4 sm:px-3 py-3 sm:py-5 gap-3 sm:gap-4">
-            {/* Brand */}
             <div className="flex sm:flex-col items-center gap-2 sm:gap-1">
               <span
-                className="text-white text-sm sm:text-sm font-black tracking-widest"
+                className="text-white text-sm font-black tracking-widest"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 NOMAD
@@ -298,7 +330,6 @@ function BookingTicket({ booking, trip, onUpdate, onRemove }: BookingTicketProps
               </span>
             </div>
 
-            {/* Status badge */}
             <div className="flex items-center gap-1.5 sm:flex-col sm:items-center sm:gap-1.5 sm:text-center">
               <span className={`w-2 h-2 rounded-full shrink-0 ${statusStyle.stubDot}`} />
               <span className="text-white/80 text-[10px] sm:text-[11px] font-semibold leading-tight text-center">
@@ -306,19 +337,22 @@ function BookingTicket({ booking, trip, onUpdate, onRemove }: BookingTicketProps
               </span>
             </div>
 
-            {/* Booking ref */}
-            <span className="text-white/40 text-[10px] font-mono tracking-wider hidden sm:block">{ref}</span>
-            <span className="text-white/40 text-[9px] font-mono tracking-wider sm:hidden">{ref}</span>
+            <span className="text-white/40 text-[10px] font-mono tracking-wider hidden sm:block">
+              {ref}
+            </span>
+            <span className="text-white/40 text-[9px] font-mono tracking-wider sm:hidden">
+              {ref}
+            </span>
           </div>
 
-          {/* ── Mobile perforated divider ── */}
+          {/* Mobile divider */}
           <div className="sm:hidden relative mx-0 h-0">
             <div className="absolute -left-3 w-6 h-6 rounded-full bg-[#f9f5f0] z-10 -translate-y-1/2" />
             <div className="absolute -right-3 w-6 h-6 rounded-full bg-[#f9f5f0] z-10 -translate-y-1/2" />
             <div className="border-t-2 border-dashed border-gray-200 mx-3" />
           </div>
 
-          {/* ── Desktop perforated divider ── */}
+          {/* Desktop divider */}
           <div className="hidden sm:flex flex-col items-center self-stretch py-4">
             <div className="flex-1 w-0 border-r-2 border-dashed border-gray-200" />
           </div>
@@ -328,92 +362,80 @@ function BookingTicket({ booking, trip, onUpdate, onRemove }: BookingTicketProps
             {/* Header */}
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="min-w-0">
-                <p className="text-[10px] text-gray-400 uppercase tracking-widest leading-none mb-0.5">Booking Reference</p>
+                <p className="text-[10px] text-gray-400 uppercase tracking-widest leading-none mb-0.5">
+                  Booking Reference
+                </p>
                 <p className="text-xs font-bold text-[#1a1a2e] font-mono">{ref}</p>
               </div>
-              <button
-                type="button"
-                aria-label="Remove booking"
-                onClick={onRemove}
-                className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-gray-100 hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors duration-200"
+              <span
+                className={`text-[10px] font-semibold px-2 py-1 rounded-full ${statusStyle.badge}`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+                {statusStyle.label}
+              </span>
             </div>
 
             {/* Route row */}
             <div className="flex items-center gap-3 mb-3">
-              {/* FROM */}
               <div className="shrink-0">
-                <p className="text-xl sm:text-2xl font-black text-[#1a1a2e] leading-none tracking-tight">{fromCode}</p>
-                <p className="text-[10px] text-gray-400 mt-1 leading-tight max-w-[70px] truncate">{booking.pickupLabel.split(",")[0]}</p>
+                <p className="text-xl sm:text-2xl font-black text-[#1a1a2e] leading-none tracking-tight">
+                  {fromCode}
+                </p>
+                <p className="text-[10px] text-gray-400 mt-1 leading-tight max-w-[70px] truncate">
+                  {(booking.pickup_label ?? "New Delhi").split(",")[0]}
+                </p>
               </div>
 
-              {/* Route line */}
               <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
                 <div className="flex items-center w-full gap-1">
                   <div className="w-1.5 h-1.5 rounded-full bg-gray-300 shrink-0" />
                   <div className="flex-1 border-t border-dashed border-gray-300" />
                   <div className="shrink-0 bg-[#0d7377] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {trip.duration}d
+                    {(trip.duration as number | null) ?? "?"}d
                   </div>
                   <div className="flex-1 border-t border-dashed border-gray-300" />
                   <div className="w-1.5 h-1.5 rounded-full bg-gray-300 shrink-0" />
                 </div>
                 <p className="text-[9px] text-gray-400 uppercase tracking-wider">
-                  {tripTypeLabel(trip.category)}
+                  {tripTypeLabel(trip.category as string | null)}
                 </p>
               </div>
 
-              {/* TO */}
               <div className="shrink-0 text-right">
-                <p className="text-xl sm:text-2xl font-black text-[#1a1a2e] leading-none tracking-tight">{toCode}</p>
+                <p className="text-xl sm:text-2xl font-black text-[#1a1a2e] leading-none tracking-tight">
+                  {toCode}
+                </p>
                 <p className="text-[10px] text-gray-400 mt-1 leading-tight max-w-[80px] truncate text-right">
-                  {trip.destination}
+                  {trip.destination ?? "—"}
                 </p>
               </div>
             </div>
 
-            {/* Separator */}
             <div className="border-t border-gray-100 mb-2.5" />
 
             {/* Info grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2.5 mb-3">
               <TicketInfo label="Departure" value={deptDate} />
               <TicketInfo label="Return" value={retDate} />
-              <TicketInfo label="Members" value={`${booking.memberCount} ${booking.memberCount === 1 ? "person" : "people"}`} />
-              <TicketInfo label="Room" value={booking.roomLabel} />
-              <TicketInfo label="Pickup" value={booking.pickupLabel} />
-              <TicketInfo label="Drop" value={booking.dropLabel} />
-              <TicketInfo label="Per Person" value={formatINR(booking.pricePerPerson)} />
+              <TicketInfo
+                label="Members"
+                value={`${booking.member_count} ${booking.member_count === 1 ? "person" : "people"}`}
+              />
+              <TicketInfo label="Room" value={getRoomLabel(booking.room_type)} />
+              <TicketInfo label="Pickup" value={booking.pickup_label ?? "—"} />
+              <TicketInfo label="Drop" value={booking.drop_label ?? "—"} />
+              <TicketInfo
+                label="Per Person"
+                value={booking.price_per_person ? formatINR(booking.price_per_person) : "—"}
+              />
               <TicketInfo
                 label="Total"
-                value={formatINR(booking.totalPrice)}
+                value={booking.total_price ? formatINR(booking.total_price) : "—"}
                 highlight
               />
             </div>
 
-            {/* Surcharge pill */}
-            {booking.locationSurcharge > 0 && (
-              <div className="mb-3">
-                <span className="bg-[#f4a261]/10 text-[#e8883a] text-[10px] font-semibold px-2.5 py-1 rounded-full">
-                  +{formatINR(booking.locationSurcharge)} travel surcharge included
-                </span>
-              </div>
-            )}
-
             {/* Actions */}
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-gray-100">
-              {isPending && !editing && (
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-[#0d7377] border border-[#0d7377] hover:bg-[#0d7377] hover:text-white px-3 py-2 rounded-xl transition-colors duration-200"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit Booking
-                </button>
-              )}
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
               <Link
                 href={`/trips/${trip.slug}`}
                 className="flex items-center gap-1.5 text-xs font-semibold text-white bg-[#0d7377] hover:bg-[#0a5f62] px-4 py-2 rounded-xl transition-colors"
@@ -422,87 +444,15 @@ function BookingTicket({ booking, trip, onUpdate, onRemove }: BookingTicketProps
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-
-            {/* Edit form */}
-            <AnimatePresence>
-              {editing && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="overflow-hidden"
-                >
-                  <div className="mt-4 pt-4 border-t border-dashed border-gray-200 space-y-3">
-                    <p className="text-[10px] font-bold text-[#1a1a2e] uppercase tracking-widest">Edit Booking</p>
-
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500 w-20 shrink-0">Members</span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditMembers((m) => Math.max(1, m - 1))}
-                          disabled={editMembers <= 1}
-                          className="w-6 h-6 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-[#0d7377] hover:text-[#0d7377] disabled:opacity-30 transition-colors text-sm"
-                        >−</button>
-                        <span className="text-sm font-semibold text-[#1a1a2e] w-5 text-center">{editMembers}</span>
-                        <button
-                          type="button"
-                          onClick={() => setEditMembers((m) => Math.min(trip.groupSize.max, m + 1))}
-                          disabled={editMembers >= trip.groupSize.max}
-                          className="w-6 h-6 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-[#0d7377] hover:text-[#0d7377] disabled:opacity-30 transition-colors text-sm"
-                        >+</button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500 w-20 shrink-0">Room</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {ROOM_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.type}
-                            type="button"
-                            onClick={() => setEditRoom(opt.type)}
-                            className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                              editRoom === opt.type
-                                ? "border-[#0d7377] bg-[#0d7377] text-white"
-                                : "border-gray-200 text-gray-600 hover:border-[#0d7377] hover:text-[#0d7377]"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleSaveEdit}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-white bg-[#0d7377] hover:bg-[#0a5f62] px-4 py-2 rounded-xl transition-colors"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        Save Changes
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setEditing(false); setEditMembers(booking.memberCount); setEditRoom(booking.roomType as RoomType); }}
-                        className="text-xs font-semibold text-gray-500 hover:text-gray-700 px-4 py-2 rounded-xl border border-gray-200 hover:border-gray-300 transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </div>
       </div>
 
       {/* ── Trip Leader Card ── */}
       <div className="w-full lg:w-[252px] lg:shrink-0 bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-6">
-        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Trip Information</p>
+        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">
+          Trip Information
+        </p>
         <div className="flex flex-row flex-wrap gap-4 lg:flex-col lg:gap-0 lg:divide-y lg:divide-gray-100">
           <div className="lg:pb-4">
             <LeaderInfoItem icon={<User className="w-3.5 h-3.5" />} label="Trip Leader" value={leader.name} />
@@ -525,7 +475,9 @@ function TicketInfo({ label, value, highlight }: { label: string; value: string;
   return (
     <div className="min-w-0">
       <p className="text-[9px] text-gray-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-      <p className={`text-xs font-semibold truncate ${highlight ? "text-[#0d7377]" : "text-[#1a1a2e]"}`}>{value}</p>
+      <p className={`text-xs font-semibold truncate ${highlight ? "text-[#0d7377]" : "text-[#1a1a2e]"}`}>
+        {value}
+      </p>
     </div>
   );
 }

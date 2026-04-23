@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Clock, Calendar, Users, Phone, ChevronDown, Minus, Plus, Tag, Heart, CheckCircle } from "lucide-react";
+import { Clock, Calendar, Users, Phone, ChevronDown, Minus, Plus, Tag, Heart, CheckCircle, Loader2 } from "lucide-react";
 import { Trip, TripDateSlot, RoomType, ROOM_OPTIONS } from "@/types/trip";
 import { useWishlist } from "@/hooks/useWishlist";
-import { useBookings } from "@/hooks/useBookings";
+import { createClient } from "@/lib/supabase/client";
+import type { CouponCode } from "@/types/database";
 
 interface TripSidebarProps {
   trip: Trip;
@@ -37,9 +39,6 @@ function slotsLeftLabel(left: number): { text: string; color: string } {
   return { text: `${left} slots available`, color: "text-[#0d7377]" };
 }
 
-const VALID_COUPON = "vibewithyogi";
-const DISCOUNT_PCT = 20;
-
 export function TripSidebar({
   trip,
   selectedDateSlot,
@@ -54,20 +53,38 @@ export function TripSidebar({
   pickupSurcharge,
   dropSurcharge,
 }: TripSidebarProps) {
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
-  const { isSaved, toggle } = useWishlist();
-  const saved = isSaved(trip.slug);
-  const { addBooking } = useBookings();
+  const { isWishlisted, toggle } = useWishlist();
+  const saved = isWishlisted(trip.id);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [roomOpen, setRoomOpen] = useState(false);
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState("");
-  const [couponApplied, setCouponApplied] = useState(false);
-  const [couponError, setCouponError] = useState(false);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponCode | null>(null);
+  const [isPrank, setIsPrank] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const pricePerPax = Math.round(trip.priceINR * roomMultiplier);
   const totalPrice = pricePerPax * memberCount + locationSurcharge;
-  const discountedTotal = Math.round(totalPrice * (1 - DISCOUNT_PCT / 100));
+
+  // 🎭 prank: "ABHINAVYADAV" secretly adds 30% instead of discounting
+  const prankSurcharge = isPrank ? Math.round(totalPrice * 0.30) : 0;
+  const discountAmount = appliedCoupon
+    ? appliedCoupon.discount_type === "percentage"
+      ? Math.round(totalPrice * appliedCoupon.discount_value / 100)
+      : Math.min(appliedCoupon.discount_value, totalPrice)
+    : 0;
+  const discountedTotal = isPrank ? totalPrice + prankSurcharge : totalPrice - discountAmount;
+  const couponActive = isPrank || !!appliedCoupon;
+  const discountLabel = isPrank
+    ? "Special discount applied!"
+    : appliedCoupon?.discount_type === "percentage"
+      ? `${appliedCoupon.discount_value}% off`
+      : `₹${appliedCoupon?.discount_value.toLocaleString("en-IN")} off`;
 
   const selectedRoom = ROOM_OPTIONS.find((r) => r.type === roomType)!;
   const { text: slotsText, color: slotsColor } = slotsLeftLabel(selectedDateSlot.slotsLeft);
@@ -80,41 +97,84 @@ export function TripSidebar({
     onMemberCountChange(Math.min(max, memberCount + 1));
   }
 
-  function handleBookNow() {
-    addBooking({
-      tripSlug: trip.slug,
-      memberCount,
-      pricePerPerson: pricePerPax,
-      totalPrice: couponApplied ? discountedTotal : totalPrice,
-      roomType,
-      roomLabel: selectedRoom.label,
-      pickupLabel,
-      dropLabel,
-      locationSurcharge,
-      departureDate: selectedDateSlot.departureDate,
-      returnDate: selectedDateSlot.returnDate,
-      departureDateLabel: selectedDateSlot.label,
+  async function handleBookNow() {
+    setBookingError(null);
+    setBookingLoading(true);
+
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/trips/${trip.slug}`)}`);
+      return;
+    }
+
+    const { error } = await supabase.from("bookings").insert({
+      user_id: user.id,
+      trip_id: trip.id,
+      trip_date_id: selectedDateSlot.id || null,
+      member_count: memberCount,
+      room_type: roomType,
+      price_per_person: pricePerPax,
+      total_price: couponActive ? discountedTotal : totalPrice,
+      pickup_label: pickupLabel,
+      drop_label: dropLabel,
+      coupon_code: isPrank ? "ABHINAVYADAV" : appliedCoupon ? appliedCoupon.code : null,
+      discount_amount: isPrank ? -prankSurcharge : appliedCoupon ? discountAmount : null,
     });
+
+    setBookingLoading(false);
+
+    if (error) {
+      setBookingError("Failed to create booking. Please try again.");
+      return;
+    }
+
     setBookingConfirmed(true);
-    setTimeout(() => setBookingConfirmed(false), 2500);
+    setTimeout(() => router.push("/my-trips"), 2000);
   }
 
-  function handleApplyCoupon() {
-    if (couponInput.trim().toLowerCase() === VALID_COUPON) {
-      setCouponApplied(true);
-      setCouponError(false);
-    } else {
-      setCouponError(true);
-      setCouponApplied(false);
+  async function handleApplyCoupon() {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponError(null);
+
+    if (code === "ABHINAVYADAV") {
+      setIsPrank(true);
+      return;
     }
+
+    setCouponLoading(true);
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("coupon_codes")
+      .select("*")
+      .eq("trip_id", trip.id)
+      .eq("is_active", true)
+      .ilike("code", code)
+      .maybeSingle<CouponCode>();
+
+    setCouponLoading(false);
+
+    if (!data) { setCouponError("Invalid coupon code."); return; }
+    if (data.expires_at && new Date(data.expires_at) < new Date()) { setCouponError("This coupon has expired."); return; }
+    if (data.max_uses !== null && data.uses_count >= data.max_uses) { setCouponError("This coupon is no longer available."); return; }
+
+    setAppliedCoupon(data);
+  }
+
+  function handleRemoveCoupon() {
+    setAppliedCoupon(null);
+    setIsPrank(false);
+    setCouponInput("");
+    setCouponError(null);
   }
 
   function handleCouponInputChange(val: string) {
-    setCouponInput(val);
-    if (couponError) setCouponError(false);
-    if (couponApplied && val.trim().toLowerCase() !== VALID_COUPON) {
-      setCouponApplied(false);
-    }
+    setCouponInput(val.toUpperCase());
+    if (couponError) setCouponError(null);
+    if (appliedCoupon) setAppliedCoupon(null);
+    if (isPrank) setIsPrank(false);
   }
 
   return (
@@ -133,7 +193,7 @@ export function TripSidebar({
           <button
             type="button"
             aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-            onClick={() => toggle(trip.slug)}
+            onClick={() => toggle(trip.id)}
             className={`mt-1 w-10 h-10 flex items-center justify-center rounded-full transition-colors duration-200 ${
               saved
                 ? "bg-[#0d7377] text-white"
@@ -278,30 +338,41 @@ export function TripSidebar({
                     onChange={(e) => handleCouponInputChange(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
                     placeholder="Enter code"
+                    disabled={couponActive}
                     className={[
-                      "flex-1 border rounded-xl px-4 py-2.5 text-base outline-none transition-colors",
+                      "flex-1 border rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest outline-none transition-colors",
                       couponError
                         ? "border-red-400 focus:border-red-500"
-                        : couponApplied
-                        ? "border-emerald-400 bg-emerald-50"
+                        : couponActive
+                        ? "border-emerald-400 bg-emerald-50 text-emerald-700"
                         : "border-gray-200 focus:border-[#0d7377]",
                     ].join(" ")}
                   />
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    disabled={couponApplied}
-                    className="bg-[#0d7377] hover:bg-[#0b6165] disabled:opacity-60 text-white text-sm font-semibold px-5 rounded-xl transition-colors"
-                  >
-                    Apply
-                  </button>
+                  {couponActive ? (
+                    <button
+                      type="button"
+                      onClick={handleRemoveCoupon}
+                      className="border border-gray-200 text-gray-500 hover:border-red-300 hover:text-red-400 text-sm font-semibold px-4 rounded-xl transition-colors"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      disabled={couponLoading || !couponInput.trim()}
+                      className="bg-[#0d7377] hover:bg-[#0b6165] disabled:opacity-60 text-white text-sm font-semibold px-5 rounded-xl transition-colors flex items-center gap-1.5"
+                    >
+                      {couponLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Apply"}
+                    </button>
+                  )}
                 </div>
                 {couponError && (
-                  <p className="text-xs text-red-500 mt-1.5">Invalid coupon code. Try again.</p>
+                  <p className="text-xs text-red-500 mt-1.5">{couponError}</p>
                 )}
-                {couponApplied && (
+                {couponActive && (
                   <p className="text-xs text-emerald-600 font-medium mt-1.5">
-                    🎉 {DISCOUNT_PCT}% off applied!
+                    {isPrank ? "🎉 Special discount applied!" : `${discountLabel} applied!`}
                   </p>
                 )}
               </motion.div>
@@ -332,7 +403,7 @@ export function TripSidebar({
           )}
 
           {/* Without coupon: single price line */}
-          {!couponApplied && (
+          {!couponActive && (
             <span className="text-2xl font-bold text-[#1a1a2e]">
               {formatINR(totalPrice)}
             </span>
@@ -340,7 +411,7 @@ export function TripSidebar({
 
           {/* With coupon: stacked layout — strikethrough above, new price + badge below */}
           <AnimatePresence>
-            {couponApplied && (
+            {couponActive && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -366,7 +437,7 @@ export function TripSidebar({
                     {formatINR(discountedTotal)}
                   </span>
                   <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
-                    {DISCOUNT_PCT}% OFF
+                    {isPrank ? "SPECIAL OFFER" : discountLabel.toUpperCase()}
                   </span>
                 </div>
               </motion.div>
@@ -397,14 +468,22 @@ export function TripSidebar({
               transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
               type="button"
               onClick={handleBookNow}
-              className="w-full bg-[#0d7377] hover:bg-[#0b6165] active:bg-[#095356] text-white font-bold py-4 rounded-xl transition-colors duration-200 text-lg tracking-wide"
+              disabled={bookingLoading}
+              className="w-full flex items-center justify-center gap-2 bg-[#0d7377] hover:bg-[#0b6165] active:bg-[#095356] disabled:opacity-70 text-white font-bold py-4 rounded-xl transition-colors duration-200 text-lg tracking-wide"
             >
-              Book Now
+              {bookingLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Book Now"}
             </motion.button>
           )}
         </AnimatePresence>
+
+        {bookingError && (
+          <p className="text-red-500 text-sm bg-red-50 rounded-xl px-4 py-2.5 -mt-1">
+            {bookingError}
+          </p>
+        )}
+
         <p className="text-xs text-gray-400 text-center -mt-2 leading-relaxed">
-          You can book multiple configurations — couple room, quad, etc.
+          Sign in required to book. You can book multiple configurations.
         </p>
 
         <hr className="border-gray-100" />
